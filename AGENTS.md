@@ -1,0 +1,20 @@
+# GitHub Repo Cloner
+
+## Mandatory project skill
+Use `github-repo-cloner` for all work on this repository: implementation, review, bug fixes, refactoring, tests, documentation, build and release preparation.
+
+Select exactly one local copy, using the native skill mechanism where available:
+- OpenAI Codex and compatible agents: `.agents/skills/github-repo-cloner/SKILL.md`.
+- Claude Code: `.claude/skills/github-repo-cloner/SKILL.md`.
+- Other agents: prefer their supported discovery mechanism; otherwise use the `.agents/skills/` copy.
+
+If the preferred copy is unavailable, the identical technical alternative may be used. Do not combine copies. Resolve references relative to the selected skill's directory. If no copy is accessible, report that limitation rather than inventing instructions.
+
+## Non-negotiable requirements
+- Read the complete coding standards, repository reference, historical lessons and task-relevant references before modifying code; follow the skill's Definition of Done. Current source/configuration and explicit user constraints take precedence over historical transcripts.
+- Public repositories only; forks optional/off by default. Existing destinations are skipped without delay or mutation. Clone into owned staging and publish without overwrite. Never delete completed repositories or unrelated files.
+- User-confirmed Cancel and X interrupt Git immediately, then wait only for owned process termination and cleanup; retain completed clones. Standard Warning Yes/No MessageBox, default No. No blocking UI, silent cancellation or waiting for the remaining download.
+- Optional API token uses CurrentUser DPAPI, separate from Git cloning. Never expose real credentials. Use simulated HTTP, temporary folders, isolated registry keys and only owned local subprocesses for tests.
+- Preserve VB.NET net48 GUI/Core and xUnit v3 tests, optional portable net10 test configuration, actual dependencies and project registrations. Don't remove System.Resources.Extensions or alter resource settings because a different repository did so.
+- Preserve all unrelated changes; follow explicit static-only requests. Never commit, push, publish or release without explicit authorization. Report actual build/test results and separate portable from native Windows verification.
+- Keep both technical skill copies byte-identical whenever updating either one. NOTES.md is private local context, not technical guidance: never load its private conversations without explicit authorization, copy it across agents, stage it, or include it in public delivery. Do not modify .gitignore to enforce this.
