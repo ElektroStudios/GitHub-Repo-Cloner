@@ -129,6 +129,7 @@ See the [release notes](https://github.com/ElektroStudios/GitHub-Repo-Cloner/rel
 - [Windows Forms and .NET Framework](https://dotnet.microsoft.com/en-us/download/dotnet-framework)
 - [Git for Windows](https://git-scm.com/install/windows)
 - [GitHub REST API](https://docs.github.com/en/rest)
+- [GitHub Invertocat](https://brand.github.com/foundations/logo) — GitHub logo used for the button linking to this repository.
 - [Ookii.Dialogs.WinForms](https://github.com/ookii-dialogs/ookii-dialogs-winforms) provides the native Windows folder picker.
 - [xUnit.net v3](https://xunit.net/)
 
