@@ -22,6 +22,7 @@
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <Compile Include="../GitHub Repo Cloner/Services/TokenStore.vb" Link="Services/TokenStore.vb" />
+    <Compile Include="../GitHub Repo Cloner/Services/ConfigurationStore.vb" Link="Services/ConfigurationStore.vb" />
     <Compile Include="../GitHub Repo Cloner/UI/ForkCheckBox.vb" Link="UI/ForkCheckBox.vb" />
     <Import Include="System.Drawing" />
     <Import Include="System.Windows.Forms" />

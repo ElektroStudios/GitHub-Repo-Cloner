@@ -116,6 +116,16 @@ Public NotInheritable Class BatchPreferences
     ''' Whether completion notifications are requested.
     ''' </value>
     Public Property Notify As Boolean
+
+    ''' <summary>
+    ''' Creates an independent copy of the non-secret configuration.
+    ''' </summary>
+    ''' <returns>
+    ''' A separate configuration instance containing the same values.
+    ''' </returns>
+    Friend Function Copy() As BatchPreferences
+        Return DirectCast(Me.MemberwiseClone(), BatchPreferences)
+    End Function
 End Class
 
 ''' <summary>
@@ -211,6 +221,26 @@ Friend NotInheritable Class ConfigurationStore
     End Function
 
     ''' <summary>
+    ''' Reads all currently saved profiles for a detached editing session.
+    ''' </summary>
+    ''' <returns>
+    ''' A case-insensitive dictionary of stored profile configurations.
+    ''' </returns>
+    '''
+    ''' <exception cref="InvalidOperationException">
+    ''' A listed profile disappeared before it could be read.
+    ''' </exception>
+    Friend Shared Function ReadProfiles() As Dictionary(Of String, BatchPreferences)
+        Dim result As New Dictionary(Of String, BatchPreferences)(StringComparer.OrdinalIgnoreCase)
+        For Each name As String In ProfileNames()
+            Dim value As BatchPreferences = ReadProfile(name)
+            If value Is Nothing Then Throw New InvalidOperationException($"The saved profile '{name}' no longer exists.")
+            result.Add(name, value)
+        Next
+        Return result
+    End Function
+
+    ''' <summary>
     ''' Validates the profile name and persists its non-secret settings.
     ''' </summary>
     ''' <param name="name">
@@ -228,14 +258,64 @@ Friend NotInheritable Class ConfigurationStore
     ''' Removes only the specified saved profile.
     ''' </summary>
     ''' <param name="name">
-    ''' The name of the repository or stored profile, as applicable.
+    ''' The name of the saved profile to delete.
     ''' </param>
+    '''
+    ''' <exception cref="ArgumentException">
+    ''' The name is invalid or the saved profile no longer exists in the profile key.
+    ''' </exception>
+    ''' <exception cref="InvalidOperationException">
+    ''' The profile key no longer exists.
+    ''' </exception>
     Friend Shared Sub DeleteProfile(name As String)
         ValidateName(name)
-        Using key As RegistryKey = Registry.CurrentUser.CreateSubKey($"{Root}\Profiles")
-            key.DeleteValue(name, False)
+        Using key As RegistryKey = Registry.CurrentUser.OpenSubKey($"{Root}\Profiles", writable:=True)
+            If key Is Nothing Then Throw New InvalidOperationException("The saved profile no longer exists.")
+            key.DeleteValue(name, throwOnMissingValue:=True)
         End Using
     End Sub
+
+    ''' <summary>
+    ''' Determines whether a normalized profile name meets the storage requirements.
+    ''' </summary>
+    ''' <param name="name">
+    ''' The profile name after trimming surrounding whitespace.
+    ''' </param>
+    ''' <returns>
+    ''' <see langword="True"/> if the name is valid; otherwise, <see langword="False"/>.
+    ''' </returns>
+    Friend Shared Function IsValidProfileName(name As String) As Boolean
+        If String.IsNullOrWhiteSpace(name) OrElse name.Length > 80 Then Return False
+        For Each character As Char In name
+            If Char.IsControl(character) Then Return False
+        Next
+        Return True
+    End Function
+
+    ''' <summary>
+    ''' Finds an exact, case-insensitive match in the saved profile names.
+    ''' </summary>
+    ''' <param name="names">
+    ''' The available saved profile names.
+    ''' </param>
+    ''' <param name="name">
+    ''' The normalized profile name to resolve.
+    ''' </param>
+    ''' <returns>
+    ''' The stored name, preserving its original spelling, or <see langword="Nothing"/> if no valid match exists.
+    ''' </returns>
+    '''
+    ''' <exception cref="ArgumentNullException">
+    ''' <paramref name="names"/> is <see langword="Nothing"/>.
+    ''' </exception>
+    Friend Shared Function FindProfileName(names As IEnumerable(Of String), name As String) As String
+        If names Is Nothing Then Throw New ArgumentNullException(NameOf(names))
+        If Not IsValidProfileName(name) Then Return Nothing
+        For Each savedName As String In names
+            If String.Equals(savedName, name, StringComparison.OrdinalIgnoreCase) Then Return savedName
+        Next
+        Return Nothing
+    End Function
 
     ''' <summary>
     ''' Rejects empty, overly long or control-character-containing profile names.
@@ -248,7 +328,7 @@ Friend NotInheritable Class ConfigurationStore
     ''' The profile name is empty, too long or contains a control character.
     ''' </exception>
     Private Shared Sub ValidateName(name As String)
-        If String.IsNullOrWhiteSpace(name) OrElse name.Length > 80 OrElse name.Any(Function(c As Char) Char.IsControl(c)) Then
+        If Not IsValidProfileName(name) Then
             Throw New ArgumentException("Enter a profile name of 1–80 characters without control characters.")
         End If
     End Sub
@@ -296,6 +376,164 @@ Friend NotInheritable Class ConfigurationStore
                 key.SetValue(name, writer.ToString(), RegistryValueKind.String)
             End Using
         End Using
+    End Sub
+End Class
+
+''' <summary>
+''' Holds independent profile snapshots and stages edits until explicitly committed.
+''' </summary>
+Friend NotInheritable Class ProfileEditSession
+
+    ''' <summary>
+    ''' The editable profile snapshots, indexed without regard to case.
+    ''' </summary>
+    Private ReadOnly profiles As New Dictionary(Of String, BatchPreferences)(StringComparer.OrdinalIgnoreCase)
+
+    ''' <summary>
+    ''' Names present when editing began.
+    ''' </summary>
+    Private ReadOnly originalNames As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+
+    ''' <summary>
+    ''' Names affected by a staged save or deletion.
+    ''' </summary>
+    Private ReadOnly changedNames As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+
+    ''' <summary>
+    ''' Indicates whether a profile was loaded, saved or deleted during this session.
+    ''' </summary>
+    Private hasActionsField As Boolean
+
+    ''' <summary>
+    ''' Initializes a new instance of the <see cref="ProfileEditSession"/> class from independent copies of the saved profiles.
+    ''' </summary>
+    ''' <param name="savedProfiles">
+    ''' The profile names and configuration snapshots available at dialog opening.
+    ''' </param>
+    '''
+    ''' <exception cref="ArgumentNullException">
+    ''' <paramref name="savedProfiles"/> is <see langword="Nothing"/>.
+    ''' </exception>
+    Friend Sub New(savedProfiles As IDictionary(Of String, BatchPreferences))
+        If savedProfiles Is Nothing Then Throw New ArgumentNullException(NameOf(savedProfiles))
+        For Each entry As KeyValuePair(Of String, BatchPreferences) In savedProfiles
+            Me.profiles.Add(entry.Key, entry.Value.Copy())
+            Me.originalNames.Add(entry.Key)
+        Next
+    End Sub
+
+    ''' <summary>
+    ''' Gets whether a successful profile action has occurred.
+    ''' </summary>
+    ''' <value>
+    ''' Whether closing without confirmation would discard profile-related work.
+    ''' </value>
+    Friend ReadOnly Property HasActions As Boolean
+        Get
+            Return Me.hasActionsField
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' Returns the currently available profile names in case-insensitive order.
+    ''' </summary>
+    ''' <returns>
+    ''' A detached array of profile names.
+    ''' </returns>
+    Friend Function Names() As String()
+        Dim result(Me.profiles.Count - 1) As String
+        Me.profiles.Keys.CopyTo(result, 0)
+        Array.Sort(result, StringComparer.OrdinalIgnoreCase)
+        Return result
+    End Function
+
+    ''' <summary>
+    ''' Loads a detached copy of an existing profile without writing storage.
+    ''' </summary>
+    ''' <param name="name">
+    ''' The existing profile name.
+    ''' </param>
+    ''' <returns>
+    ''' An independent configuration that can be edited without changing the saved snapshot.
+    ''' </returns>
+    Friend Function Load(name As String) As BatchPreferences
+        Dim result As BatchPreferences = Me.profiles(name).Copy()
+        Me.hasActionsField = True
+        Return result
+    End Function
+
+    ''' <summary>
+    ''' Stages a new or replacement profile without writing storage.
+    ''' </summary>
+    ''' <param name="name">
+    ''' The valid profile name to save.
+    ''' </param>
+    '''
+    ''' <param name="value">
+    ''' The configuration to copy into the staged profile.
+    ''' </param>
+    '''
+    ''' <exception cref="ArgumentException">
+    ''' The profile name is invalid.
+    ''' </exception>
+    ''' <exception cref="ArgumentNullException">
+    ''' <paramref name="value"/> is <see langword="Nothing"/>.
+    ''' </exception>
+    Friend Sub Save(name As String, value As BatchPreferences)
+        If Not ConfigurationStore.IsValidProfileName(name) Then Throw New ArgumentException("Enter a valid profile name.", NameOf(name))
+        If value Is Nothing Then Throw New ArgumentNullException(NameOf(value))
+        Me.profiles(name) = value.Copy()
+        Me.changedNames.Add(name)
+        Me.hasActionsField = True
+    End Sub
+
+    ''' <summary>
+    ''' Stages deletion of an existing profile without writing storage.
+    ''' </summary>
+    ''' <param name="name">
+    ''' The existing profile name to remove.
+    ''' </param>
+    '''
+    ''' <exception cref="ArgumentException">
+    ''' The specified profile does not exist in this session.
+    ''' </exception>
+    Friend Sub Delete(name As String)
+        If Not Me.profiles.Remove(name) Then Throw New ArgumentException("The selected profile does not exist.", NameOf(name))
+        Me.changedNames.Add(name)
+        Me.hasActionsField = True
+    End Sub
+
+    ''' <summary>
+    ''' Persists only the final staged additions, replacements and deletions.
+    ''' </summary>
+    ''' <param name="saveProfile">
+    ''' The callback that persists a named configuration.
+    ''' </param>
+    '''
+    ''' <param name="deleteProfile">
+    ''' The callback that removes a stored profile.
+    ''' </param>
+    '''
+    ''' <exception cref="ArgumentNullException">
+    ''' Either persistence callback is <see langword="Nothing"/>.
+    ''' </exception>
+    Friend Sub Commit(saveProfile As Action(Of String, BatchPreferences), deleteProfile As Action(Of String))
+        If saveProfile Is Nothing Then Throw New ArgumentNullException(NameOf(saveProfile))
+        If deleteProfile Is Nothing Then Throw New ArgumentNullException(NameOf(deleteProfile))
+        Dim names(Me.changedNames.Count - 1) As String
+        Me.changedNames.CopyTo(names)
+        Array.Sort(names, StringComparer.OrdinalIgnoreCase)
+        For Each name As String In names
+            Dim value As BatchPreferences = Nothing
+            If Me.profiles.TryGetValue(name, value) Then
+                Dim actualName As String = ConfigurationStore.FindProfileName(Me.profiles.Keys, name)
+                saveProfile(actualName, value.Copy())
+            End If
+        Next
+        For Each name As String In names
+            If Me.originalNames.Contains(name) AndAlso Not Me.profiles.ContainsKey(name) Then deleteProfile(name)
+        Next
+        Me.changedNames.Clear()
     End Sub
 End Class
 

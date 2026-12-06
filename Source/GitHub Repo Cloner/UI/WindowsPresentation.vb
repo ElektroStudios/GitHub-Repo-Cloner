@@ -8,6 +8,7 @@ Option Infer Off
 
 #Region " Imports "
 
+Imports System.Reflection
 Imports System.Runtime.InteropServices
 Imports System.Text
 
@@ -65,6 +66,29 @@ Namespace UI
                 If result <> 0 Then Return ' Unsupported DWM attribute: keep the native title bar.
             End If
         End Sub
+
+        ''' <summary>
+        ''' Describes the actual exception instead of displaying only a reflection invocation wrapper.
+        ''' </summary>
+        ''' <param name="exception">The exception reported by the failed operation.</param>
+        ''' <returns>The exception type and message, including any nested exception details.</returns>
+        ''' <exception cref="ArgumentNullException"><paramref name="exception"/> is <see langword="Nothing"/>.</exception>
+        Friend Shared Function DescribeException(exception As Exception) As String
+            If exception Is Nothing Then Throw New ArgumentNullException(NameOf(exception))
+
+            Dim current As Exception = exception
+            While TypeOf current Is TargetInvocationException AndAlso current.InnerException IsNot Nothing
+                current = current.InnerException
+            End While
+
+            Dim details As New StringBuilder()
+            While current IsNot Nothing
+                If details.Length > 0 Then details.AppendLine().AppendLine("Caused by:")
+                details.Append(current.GetType().FullName).Append(": ").Append(current.Message)
+                current = current.InnerException
+            End While
+            Return details.ToString()
+        End Function
 
         ''' <summary>Formats a nonnegative byte count with the native Shell size units.</summary>
         ''' <param name="bytes">The size in bytes, optionally fractional before rounding.</param>

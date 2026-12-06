@@ -98,6 +98,9 @@
       <DependentUpon>BatchOptionsDialog.vb</DependentUpon>
     </Compile>
     <Compile Include="UI\WindowsPresentation.vb" />
+    <Compile Include="UI\InputBorderFrame.vb">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="UI\RepositoryListView.vb">
       <SubType>Component</SubType>
     </Compile>

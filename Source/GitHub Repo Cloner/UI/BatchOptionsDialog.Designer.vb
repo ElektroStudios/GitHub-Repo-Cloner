@@ -10,10 +10,13 @@ Partial Class BatchOptionsDialog
     Private Sub InitializeComponent()
         Me.SuspendLayout()
         Me.ModeLabel = New Label()
+        Me.ModeInputFrame = New UI.InputBorderFrame()
         Me.ModeInput = New ComboBox()
         Me.DepthLabel = New Label()
+        Me.DepthInputFrame = New UI.InputBorderFrame()
         Me.DepthInput = New NumericUpDown()
         Me.ExistingLabel = New Label()
+        Me.ExistingInputFrame = New UI.InputBorderFrame()
         Me.ExistingInput = New ComboBox()
         Me.ModeHelp = New Label()
         Me.ExistingHelp = New Label()
@@ -23,6 +26,7 @@ Partial Class BatchOptionsDialog
         Me.GitInput = New TextBox()
         Me.PickGitButton = New Button()
         Me.ProfileLabel = New Label()
+        Me.ProfileInputFrame = New UI.InputBorderFrame()
         Me.ProfileInput = New ComboBox()
         Me.LoadProfileButton = New Button()
         Me.SaveProfileButton = New Button()
@@ -36,33 +40,51 @@ Partial Class BatchOptionsDialog
         Me.ModeLabel.Size = New Size(220, 25)
         Me.ModeLabel.Text = "Clone mode"
         Me.Controls.Add(Me.ModeLabel)
+        Me.ModeInputFrame.SuspendLayout()
+        Me.ModeInputFrame.Name = "ModeInputFrame"
+        Me.ModeInputFrame.BackColor = Color.FromArgb(13, 17, 23)
+        Me.ModeInputFrame.BorderStyle = BorderStyle.FixedSingle
+        Me.ModeInputFrame.Location = New Point(16, 44)
+        Me.ModeInputFrame.Size = New Size(340, 30)
+        Me.ModeInputFrame.TabIndex = 1
         Me.ModeInput.Name = "ModeInput"
-        Me.ModeInput.TabIndex = 1
-        Me.ModeInput.Location = New Point(16, 44)
+        Me.ModeInput.TabIndex = 0
+        Me.ModeInput.Location = New Point(-1, -1)
         Me.ModeInput.Size = New Size(340, 30)
         Me.ModeInput.BackColor = Color.FromArgb(13, 17, 23)
         Me.ModeInput.ForeColor = Color.FromArgb(230, 237, 243)
         Me.ModeInput.FlatStyle = FlatStyle.Flat
         Me.ModeInput.DropDownStyle = ComboBoxStyle.DropDownList
         Me.ModeInput.Items.AddRange(New Object() {"Full history (standard clone)", "Recent commits only (shallow clone)", "Download older file contents on demand"})
-        Me.Controls.Add(Me.ModeInput)
+        Me.ModeInputFrame.Controls.Add(Me.ModeInput)
+        Me.Controls.Add(Me.ModeInputFrame)
+        Me.ModeInputFrame.ResumeLayout(False)
         Me.DepthLabel.Name = "DepthLabel"
         Me.DepthLabel.TabIndex = 2
         Me.DepthLabel.Location = New Point(382, 16)
         Me.DepthLabel.Size = New Size(150, 25)
         Me.DepthLabel.Text = "History depth"
         Me.Controls.Add(Me.DepthLabel)
+        Me.DepthInputFrame.SuspendLayout()
+        Me.DepthInputFrame.Name = "DepthInputFrame"
+        Me.DepthInputFrame.BackColor = Color.FromArgb(13, 17, 23)
+        Me.DepthInputFrame.BorderStyle = BorderStyle.FixedSingle
+        Me.DepthInputFrame.Location = New Point(382, 44)
+        Me.DepthInputFrame.Size = New Size(150, 30)
+        Me.DepthInputFrame.TabIndex = 3
         Me.DepthInput.Name = "DepthInput"
-        Me.DepthInput.TabIndex = 3
-        Me.DepthInput.Location = New Point(382, 44)
-        Me.DepthInput.Size = New Size(150, 30)
+        Me.DepthInput.TabIndex = 0
+        Me.DepthInput.Location = New Point(0, 0)
+        Me.DepthInput.Size = New Size(148, 28)
         Me.DepthInput.BackColor = Color.FromArgb(13, 17, 23)
         Me.DepthInput.ForeColor = Color.FromArgb(230, 237, 243)
-        Me.DepthInput.BorderStyle = BorderStyle.FixedSingle
+        Me.DepthInput.BorderStyle = BorderStyle.None
         Me.DepthInput.Minimum = 1
         Me.DepthInput.Maximum = 1000000
         Me.DepthInput.Value = 1
-        Me.Controls.Add(Me.DepthInput)
+        Me.DepthInputFrame.Controls.Add(Me.DepthInput)
+        Me.Controls.Add(Me.DepthInputFrame)
+        Me.DepthInputFrame.ResumeLayout(False)
         Me.ModeHelp.Name = "ModeHelp"
         Me.ModeHelp.Location = New Point(16, 78)
         Me.ModeHelp.Size = New Size(516, 58)
@@ -74,16 +96,25 @@ Partial Class BatchOptionsDialog
         Me.ExistingLabel.Size = New Size(400, 25)
         Me.ExistingLabel.Text = "Existing repositories"
         Me.Controls.Add(Me.ExistingLabel)
+        Me.ExistingInputFrame.SuspendLayout()
+        Me.ExistingInputFrame.Name = "ExistingInputFrame"
+        Me.ExistingInputFrame.BackColor = Color.FromArgb(13, 17, 23)
+        Me.ExistingInputFrame.BorderStyle = BorderStyle.FixedSingle
+        Me.ExistingInputFrame.Location = New Point(16, 169)
+        Me.ExistingInputFrame.Size = New Size(516, 30)
+        Me.ExistingInputFrame.TabIndex = 5
         Me.ExistingInput.Name = "ExistingInput"
-        Me.ExistingInput.TabIndex = 5
-        Me.ExistingInput.Location = New Point(16, 169)
+        Me.ExistingInput.TabIndex = 0
+        Me.ExistingInput.Location = New Point(-1, -1)
         Me.ExistingInput.Size = New Size(516, 30)
         Me.ExistingInput.BackColor = Color.FromArgb(13, 17, 23)
         Me.ExistingInput.ForeColor = Color.FromArgb(230, 237, 243)
         Me.ExistingInput.FlatStyle = FlatStyle.Flat
         Me.ExistingInput.DropDownStyle = ComboBoxStyle.DropDownList
         Me.ExistingInput.Items.AddRange(New Object() {"Skip existing copies (recommended)", "Fetch remote changes only", "Update local files safely (fast-forward)"})
-        Me.Controls.Add(Me.ExistingInput)
+        Me.ExistingInputFrame.Controls.Add(Me.ExistingInput)
+        Me.Controls.Add(Me.ExistingInputFrame)
+        Me.ExistingInputFrame.ResumeLayout(False)
         Me.ExistingHelp.Name = "ExistingHelp"
         Me.ExistingHelp.Location = New Point(16, 203)
         Me.ExistingHelp.Size = New Size(516, 58)
@@ -133,22 +164,32 @@ Partial Class BatchOptionsDialog
         Me.ProfileLabel.TabIndex = 12
         Me.ProfileLabel.Location = New Point(16, 412)
         Me.ProfileLabel.Size = New Size(516, 25)
-        Me.ProfileLabel.Text = "Saved profiles"
+        Me.ProfileLabel.Text = "Profile name (enter a new name or select a saved profile)"
         Me.Controls.Add(Me.ProfileLabel)
+        Me.ProfileInputFrame.SuspendLayout()
+        Me.ProfileInputFrame.Name = "ProfileInputFrame"
+        Me.ProfileInputFrame.BackColor = Color.FromArgb(13, 17, 23)
+        Me.ProfileInputFrame.BorderStyle = BorderStyle.FixedSingle
+        Me.ProfileInputFrame.Location = New Point(16, 441)
+        Me.ProfileInputFrame.Size = New Size(516, 30)
+        Me.ProfileInputFrame.TabIndex = 13
         Me.ProfileInput.Name = "ProfileInput"
-        Me.ProfileInput.TabIndex = 13
-        Me.ProfileInput.Location = New Point(16, 441)
+        Me.ProfileInput.TabIndex = 0
+        Me.ProfileInput.Location = New Point(-1, -1)
         Me.ProfileInput.Size = New Size(516, 30)
         Me.ProfileInput.BackColor = Color.FromArgb(13, 17, 23)
         Me.ProfileInput.ForeColor = Color.FromArgb(230, 237, 243)
         Me.ProfileInput.FlatStyle = FlatStyle.Flat
         Me.ProfileInput.DropDownStyle = ComboBoxStyle.DropDown
-        Me.Controls.Add(Me.ProfileInput)
+        Me.ProfileInputFrame.Controls.Add(Me.ProfileInput)
+        Me.Controls.Add(Me.ProfileInputFrame)
+        Me.ProfileInputFrame.ResumeLayout(False)
         Me.LoadProfileButton.Name = "LoadProfileButton"
         Me.LoadProfileButton.TabIndex = 14
         Me.LoadProfileButton.Location = New Point(16, 479)
         Me.LoadProfileButton.Size = New Size(164, 34)
         Me.LoadProfileButton.Text = "Load"
+        Me.LoadProfileButton.Enabled = False
         Me.LoadProfileButton.FlatStyle = FlatStyle.Flat
         Me.LoadProfileButton.BackColor = Color.FromArgb(33, 38, 45)
         Me.LoadProfileButton.ForeColor = Color.FromArgb(230, 237, 243)
@@ -163,6 +204,7 @@ Partial Class BatchOptionsDialog
         Me.SaveProfileButton.Location = New Point(192, 479)
         Me.SaveProfileButton.Size = New Size(164, 34)
         Me.SaveProfileButton.Text = "Save"
+        Me.SaveProfileButton.Enabled = False
         Me.SaveProfileButton.FlatStyle = FlatStyle.Flat
         Me.SaveProfileButton.BackColor = Color.FromArgb(33, 38, 45)
         Me.SaveProfileButton.ForeColor = Color.FromArgb(230, 237, 243)
@@ -177,6 +219,7 @@ Partial Class BatchOptionsDialog
         Me.DeleteProfileButton.Location = New Point(368, 479)
         Me.DeleteProfileButton.Size = New Size(164, 34)
         Me.DeleteProfileButton.Text = "Delete"
+        Me.DeleteProfileButton.Enabled = False
         Me.DeleteProfileButton.FlatStyle = FlatStyle.Flat
         Me.DeleteProfileButton.BackColor = Color.FromArgb(33, 38, 45)
         Me.DeleteProfileButton.ForeColor = Color.FromArgb(230, 237, 243)
@@ -235,13 +278,20 @@ Partial Class BatchOptionsDialog
         Me.Text = "Batch options"
         Me.ResumeLayout(False)
         Me.PerformLayout()
+        Me.ModeInputFrame.PerformLayout()
+        Me.DepthInputFrame.PerformLayout()
+        Me.ExistingInputFrame.PerformLayout()
+        Me.ProfileInputFrame.PerformLayout()
     End Sub
 
     Friend WithEvents ModeLabel As Label
+    Friend WithEvents ModeInputFrame As UI.InputBorderFrame
     Friend WithEvents ModeInput As ComboBox
     Friend WithEvents DepthLabel As Label
+    Friend WithEvents DepthInputFrame As UI.InputBorderFrame
     Friend WithEvents DepthInput As NumericUpDown
     Friend WithEvents ExistingLabel As Label
+    Friend WithEvents ExistingInputFrame As UI.InputBorderFrame
     Friend WithEvents ExistingInput As ComboBox
     Friend WithEvents ModeHelp As Label
     Friend WithEvents ExistingHelp As Label
@@ -251,6 +301,7 @@ Partial Class BatchOptionsDialog
     Friend WithEvents GitInput As TextBox
     Friend WithEvents PickGitButton As Button
     Friend WithEvents ProfileLabel As Label
+    Friend WithEvents ProfileInputFrame As UI.InputBorderFrame
     Friend WithEvents ProfileInput As ComboBox
     Friend WithEvents LoadProfileButton As Button
     Friend WithEvents SaveProfileButton As Button

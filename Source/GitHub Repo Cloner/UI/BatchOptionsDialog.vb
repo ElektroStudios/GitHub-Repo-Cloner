@@ -26,6 +26,11 @@ Friend NotInheritable Class BatchOptionsDialog
     Private preferences As BatchPreferences
 
     ''' <summary>
+    ''' The provisional profile collection for this dialog.
+    ''' </summary>
+    Private ReadOnly profileSession As ProfileEditSession
+
+    ''' <summary>
     ''' Initializes a new instance of the <see cref="BatchOptionsDialog"/> class.
     ''' </summary>
     Public Sub New()
@@ -40,10 +45,13 @@ Friend NotInheritable Class BatchOptionsDialog
     ''' </param>
     Friend Sub New(value As BatchPreferences)
         Me.New()
-        Me.preferences = value
+        Me.preferences = value.Copy()
+        Me.profileSession = New ProfileEditSession(ConfigurationStore.ReadProfiles())
         Me.AcceptButton = Me.OkayButton
         Me.CancelButton = Me.DismissButton
         Me.ShowPreferences()
+        AddHandler Me.ProfileInput.TextChanged, AddressOf Me.ProfileInputChanged
+        AddHandler Me.ProfileInput.SelectedIndexChanged, AddressOf Me.ProfileInputChanged
         Me.RefreshNames()
     End Sub
 
@@ -69,7 +77,48 @@ Friend NotInheritable Class BatchOptionsDialog
         Me.RememberInput.Checked = Me.preferences.Remember
         Me.NotifyInput.Checked = Me.preferences.Notify
         Me.GitInput.Text = Me.preferences.GitExecutable
+        Me.UpdateProfileSummary()
+    End Sub
+
+    ''' <summary>
+    ''' Displays the current profile context and indicates pending profile actions.
+    ''' </summary>
+    Private Sub UpdateProfileSummary()
         Me.ProfileSummary.Text = $"Account: {Me.preferences.Owner}{Environment.NewLine}Destination: {Me.preferences.Destination}"
+        If Me.profileSession.HasActions Then
+            Me.ProfileSummary.Text &= $"{Environment.NewLine}Profile changes will be applied when you click OK."
+        End If
+    End Sub
+
+    ''' <summary>
+    ''' Persists staged profile changes only after the dialog has been accepted.
+    ''' </summary>
+    '''
+    ''' <exception cref="InvalidOperationException">
+    ''' The dialog has not been accepted with OK.
+    ''' </exception>
+    Friend Sub CommitProfiles()
+        If Me.DialogResult <> DialogResult.OK Then Throw New InvalidOperationException("Accept the batch options before committing profiles.")
+        Me.profileSession.Commit(AddressOf ConfigurationStore.SaveProfile, AddressOf ConfigurationStore.DeleteProfile)
+    End Sub
+
+    ''' <summary>
+    ''' Confirms discarding pending profile actions on Cancel, Escape or window close.
+    ''' </summary>
+    ''' <param name="e">
+    ''' The closing event data.
+    ''' </param>
+    Protected Overrides Sub OnFormClosing(e As FormClosingEventArgs)
+        If Not e.Cancel AndAlso Me.DialogResult <> DialogResult.OK AndAlso
+           (e.CloseReason = CloseReason.UserClosing OrElse e.CloseReason = CloseReason.None) AndAlso
+           Me.profileSession IsNot Nothing AndAlso Me.profileSession.HasActions Then
+            If MessageBox.Show(Me, "Unsaved changes to profiles and batch options will be lost. Discard these changes?", Me.Text,
+                               MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then
+                e.Cancel = True
+                Me.DialogResult = DialogResult.None
+            End If
+        End If
+        MyBase.OnFormClosing(e)
     End Sub
 
     ''' <summary>
@@ -90,8 +139,33 @@ Friend NotInheritable Class BatchOptionsDialog
     Private Sub RefreshNames()
         Dim name As String = Me.ProfileInput.Text
         Me.ProfileInput.Items.Clear()
-        Me.ProfileInput.Items.AddRange(ConfigurationStore.ProfileNames())
+        Me.ProfileInput.Items.AddRange(Me.profileSession.Names())
         Me.ProfileInput.Text = name
+        Me.UpdateProfileActions()
+    End Sub
+
+    ''' <summary>
+    ''' Refreshes the profile commands when the user types or selects a profile name.
+    ''' </summary>
+    ''' <param name="sender">
+    ''' The profile name selector.
+    ''' </param>
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
+    Private Sub ProfileInputChanged(sender As Object, e As EventArgs)
+        Me.UpdateProfileActions()
+    End Sub
+
+    ''' <summary>
+    ''' Enables Save for a valid name and Load and Delete only for a matching saved profile.
+    ''' </summary>
+    Private Sub UpdateProfileActions()
+        Dim name As String = Me.ProfileInput.Text.Trim()
+        Dim existingName As String = ConfigurationStore.FindProfileName(Me.ProfileInput.Items.Cast(Of String)(), name)
+        Me.SaveProfileButton.Enabled = ConfigurationStore.IsValidProfileName(name)
+        Me.LoadProfileButton.Enabled = (existingName IsNot Nothing)
+        Me.DeleteProfileButton.Enabled = (existingName IsNot Nothing)
     End Sub
 
     ''' <summary>
@@ -176,9 +250,12 @@ Friend NotInheritable Class BatchOptionsDialog
     ''' </param>
     Private Sub LoadProfileButton_Click(sender As Object, e As EventArgs) Handles LoadProfileButton.Click
         Try
-            Dim loaded As BatchPreferences = ConfigurationStore.ReadProfile(Me.ProfileInput.Text.Trim())
-            If loaded Is Nothing Then Throw New InvalidOperationException("Select an existing profile.")
-            Me.preferences = loaded
+            Dim name As String = ConfigurationStore.FindProfileName(Me.profileSession.Names(), Me.ProfileInput.Text.Trim())
+            If name Is Nothing Then
+                Me.RefreshNames()
+                Throw New InvalidOperationException("The selected profile does not exist. Select a saved profile from the list.")
+            End If
+            Me.preferences = Me.profileSession.Load(name)
             Me.ShowPreferences()
         Catch ex As Exception
             MessageBox.Show(Me, ex.Message, Me.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
@@ -186,7 +263,7 @@ Friend NotInheritable Class BatchOptionsDialog
     End Sub
 
     ''' <summary>
-    ''' Saves the current configuration as a named profile after replacement confirmation when needed.
+    ''' Stages the current configuration as a named profile after replacement confirmation when needed.
     ''' </summary>
     ''' <param name="sender">
     ''' The object that raised the event.
@@ -197,13 +274,21 @@ Friend NotInheritable Class BatchOptionsDialog
     Private Sub SaveProfileButton_Click(sender As Object, e As EventArgs) Handles SaveProfileButton.Click
         Try
             Dim name As String = Me.ProfileInput.Text.Trim()
-            If Me.ProfileInput.Items.Cast(Of String)().Any(Function(item As String) String.Equals(item, name, StringComparison.OrdinalIgnoreCase)) AndAlso
-                MessageBox.Show(Me, "Replace this profile?", Me.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Return
+            If Not ConfigurationStore.IsValidProfileName(name) Then
+                Throw New ArgumentException("Enter a profile name of 1–80 characters without control characters.")
+            End If
+            Dim existingName As String = ConfigurationStore.FindProfileName(Me.profileSession.Names(), name)
+            If existingName IsNot Nothing Then
+                If MessageBox.Show(Me, $"Replace the profile '{existingName}' with the current configuration when you click OK?", Me.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Return
+                name = existingName
+            End If
             Me.ReadPreferences()
             Dim validated As New CloneOptions(Me.preferences.Owner, Me.preferences.Destination, TimeSpan.FromSeconds(CDbl(Me.preferences.Delay)), Me.preferences.Forks, Me.preferences.Archived, Me.preferences.Existing)
             Me.preferences.Owner = validated.Owner
             Me.preferences.Destination = validated.DirectoryPath
-            ConfigurationStore.SaveProfile(name, Me.preferences)
+            Me.profileSession.Save(name, Me.preferences)
+            Me.UpdateProfileSummary()
+            Me.ProfileInput.Text = name
             Me.RefreshNames()
         Catch ex As Exception
             MessageBox.Show(Me, ex.Message, Me.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)
@@ -211,7 +296,7 @@ Friend NotInheritable Class BatchOptionsDialog
     End Sub
 
     ''' <summary>
-    ''' Deletes the named profile after explicit confirmation.
+    ''' Stages deletion of the named profile after explicit confirmation.
     ''' </summary>
     ''' <param name="sender">
     ''' The object that raised the event.
@@ -220,9 +305,17 @@ Friend NotInheritable Class BatchOptionsDialog
     ''' The event data.
     ''' </param>
     Private Sub DeleteProfileButton_Click(sender As Object, e As EventArgs) Handles DeleteProfileButton.Click
-        If MessageBox.Show(Me, "Delete this saved profile?", Me.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Return
         Try
-            ConfigurationStore.DeleteProfile(Me.ProfileInput.Text.Trim())
+            Dim name As String = ConfigurationStore.FindProfileName(Me.profileSession.Names(), Me.ProfileInput.Text.Trim())
+            If name Is Nothing Then
+                Me.RefreshNames()
+                Throw New InvalidOperationException("The selected profile does not exist. Select a saved profile from the list.")
+            End If
+            If MessageBox.Show(Me, $"Delete the profile '{name}' when you click OK?", Me.Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Return
+            Me.profileSession.Delete(name)
+            Me.UpdateProfileSummary()
+            Me.ProfileInput.SelectedIndex = -1
+            Me.ProfileInput.Text = String.Empty
             Me.RefreshNames()
         Catch ex As Exception
             MessageBox.Show(Me, ex.Message, Me.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning)

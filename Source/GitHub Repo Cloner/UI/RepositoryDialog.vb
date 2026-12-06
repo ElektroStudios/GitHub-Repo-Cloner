@@ -201,21 +201,23 @@ Friend NotInheritable Class RepositoryDialog
     ''' The event data.
     ''' </param>
     Private Async Sub RepositoryDialog_Shown(sender As Object, e As EventArgs) Handles Me.Shown
-        If Me.resultMode Then
-            Me.loaded = True
-            Me.Rebuild()
-            Return
-        End If
-        Me.loading = True
-        Me.SummaryLabel.Text = "Reading GitHub repository catalog…"
         Try
+            If Me.resultMode Then
+                Me.loaded = True
+                Me.Rebuild()
+                Return
+            End If
+            Me.loading = True
+            Me.SummaryLabel.Text = "Reading GitHub repository catalog…"
             Using handler As New HttpClientHandler With {.AllowAutoRedirect = False},
                   client As New HttpClient(handler, disposeHandler:=False) With {.Timeout = TimeSpan.FromSeconds(30), .MaxResponseContentBufferSize = 8 * 1024 * 1024}
                 Dim catalog As New GitHubCatalog(client, If(TokenStore.Current.ReadSaved(), Environment.GetEnvironmentVariable("GITHUB_TOKEN")))
                 Dim messages As IProgress(Of String) = New Progress(Of String)(Sub(message As String)
                                                                                    If Me.loading AndAlso Not Me.loaded AndAlso Not Me.closePending Then Me.SummaryLabel.Text = message
                                                                                End Sub)
-                Dim found As IReadOnlyList(Of Repository) = Await Task.Run(Function() catalog.GetRepositoriesAsync(Me.ownerName, Sub(message As String) messages.Report(message), Me.cancellation.Token), Me.cancellation.Token).ConfigureAwait(False)
+                ' Catalog work runs off the UI thread. All control access below must resume on the UI thread.
+                Dim found As IReadOnlyList(Of Repository) = Await Task.Run(Function() catalog.GetRepositoriesAsync(Me.ownerName, Sub(message As String) messages.Report(message), Me.cancellation.Token), Me.cancellation.Token).ConfigureAwait(True)
+                Me.cancellation.Token.ThrowIfCancellationRequested()
                 Dim prior As HashSet(Of String) = If(Me.initialSelection Is Nothing, Nothing, New HashSet(Of String)(Me.initialSelection.Select(Function(item As Repository) item.Name), StringComparer.OrdinalIgnoreCase))
                 For Each item As Repository In found
                     Me.entries.Add(item)
@@ -232,7 +234,22 @@ Friend NotInheritable Class RepositoryDialog
         Catch ex As OperationCanceledException When Me.cancellation.IsCancellationRequested
             Me.SummaryLabel.Text = "Canceled."
         Catch ex As Exception
-            Me.SummaryLabel.Text = ex.Message
+            Me.loaded = False
+            Me.RepositoryList.Enabled = False
+            Me.ApplyButton.Enabled = False
+            Me.ForksInput.Enabled = False
+            Me.ArchivedInput.Enabled = False
+            Me.SelectAllButton.Enabled = False
+            Me.SelectNoneButton.Enabled = False
+            Me.InvertButton.Enabled = False
+            Me.OpenGitHubButton.Enabled = False
+            Me.OpenFolderButton.Enabled = False
+            Me.loading = False
+            Dim operation As String = If(Me.resultMode, "Could not display batch results.", "Could not load the repository catalog.")
+            Dim details As String = WindowsPresentation.DescribeException(ex)
+            Me.SummaryLabel.Text = operation
+            MessageBox.Show(Me, $"{operation}{Environment.NewLine}{Environment.NewLine}{details}",
+                            Me.Text, MessageBoxButtons.OK, MessageBoxIcon.Error)
         Finally
             Me.loading = False
             If Me.closePending Then Me.Close()

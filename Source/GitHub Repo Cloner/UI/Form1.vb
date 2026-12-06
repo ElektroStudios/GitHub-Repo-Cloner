@@ -235,6 +235,7 @@ Public Class Form1
         Try
             Using dialog As New BatchOptionsDialog(Me.CapturePreferences())
                 If dialog.ShowDialog(Me) = DialogResult.OK Then
+                    dialog.CommitProfiles()
                     Dim value As BatchPreferences = dialog.SelectedPreferences
                     Dim previousSelection As IReadOnlyList(Of Repository) = Me.selectedRepositories
                     Dim previousOwner As String = Me.selectionOwner
@@ -250,7 +251,10 @@ Public Class Form1
                 End If
             End Using
         Catch ex As Exception
-            Me.SetStatus(ex.Message, WarningStatus)
+            Dim details As String = WindowsPresentation.DescribeException(ex)
+            Me.SetStatus($"Could not apply batch options: {details}", FailureStatus)
+            MessageBox.Show(Me, $"Could not open or apply batch options.{Environment.NewLine}{Environment.NewLine}{details}",
+                            "Batch options error", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
     End Sub
 
@@ -291,7 +295,10 @@ Public Class Form1
                 End If
             End Using
         Catch ex As Exception
-            Me.SetStatus(ex.Message, WarningStatus)
+            Dim details As String = WindowsPresentation.DescribeException(ex)
+            Me.SetStatus($"Could not open the repository browser: {details}", FailureStatus)
+            MessageBox.Show(Me, $"Could not open the repository browser.{Environment.NewLine}{Environment.NewLine}{details}",
+                            "Repository browser error", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
     End Sub
 
@@ -376,9 +383,16 @@ Public Class Form1
     ''' </param>
     Private Sub ResultsButton_Click(sender As Object, e As EventArgs) Handles ResultsButton.Click
         If Me.lastResults Is Nothing OrElse Me.lastOptions Is Nothing Then Return
-        Using dialog As New RepositoryDialog(Me.lastOptions, Nothing, Me.lastResults)
-            dialog.ShowDialog(Me)
-        End Using
+        Try
+            Using dialog As New RepositoryDialog(Me.lastOptions, Nothing, Me.lastResults)
+                dialog.ShowDialog(Me)
+            End Using
+        Catch ex As Exception
+            Dim details As String = WindowsPresentation.DescribeException(ex)
+            Me.SetStatus($"Could not open batch results: {details}", FailureStatus)
+            MessageBox.Show(Me, $"Could not open batch results.{Environment.NewLine}{Environment.NewLine}{details}",
+                            "Batch results error", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End Try
     End Sub
 
     ''' <summary>
@@ -399,7 +413,7 @@ Public Class Form1
             MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Return
         Try
             Me.activeRun = Me.RunBatchAsync(Me.lastPreferences, failed)
-            Await Me.activeRun.ConfigureAwait(False)
+            Await Me.activeRun.ConfigureAwait(True)
         Finally
             Me.activeRun = Nothing
         End Try
@@ -440,7 +454,7 @@ Public Class Form1
         Try
             Dim settings As BatchPreferences = Me.CapturePreferences()
             Me.activeRun = Me.RunBatchAsync(settings, Me.selectedRepositories)
-            Await Me.activeRun.ConfigureAwait(False)
+            Await Me.activeRun.ConfigureAwait(True)
         Finally
             Me.activeRun = Nothing
         End Try
@@ -505,7 +519,8 @@ Public Class Form1
                         New GitHubCatalog(client, If(TokenStore.Current.ReadSaved(), Environment.GetEnvironmentVariable("GITHUB_TOKEN"))),
                         DirectCast(New SelectedRepositoryCatalog(selection), IRepositoryCatalog))
                     batch = New CloneBatch(catalog, New GitClient(settings.Mode, settings.Depth, settings.GitExecutable))
-                    Dim result As BatchUpdate = Await Task.Run(Function() batch.RunAsync(options, updates, cancellation), cancellation).ConfigureAwait(False)
+                    ' The batch runs off the UI thread; its continuation must return to the dashboard's UI thread.
+                    Dim result As BatchUpdate = Await Task.Run(Function() batch.RunAsync(options, updates, cancellation), cancellation).ConfigureAwait(True)
                     finalMessage = If(result.Total = 0, "No repositories to clone.",
                         $"Finished  ·  {result.Cloned} cloned  ·  {result.Updated} updated  ·  {result.Skipped} skipped  ·  {result.Failed} failed")
                     finalColor = If(result.Failed > 0, WarningStatus, SuccessStatus)
@@ -565,7 +580,7 @@ Public Class Form1
         If e.CloseReason = CloseReason.UserClosing AndAlso Not Me.ConfirmStop(True) Then Return
         Me.closeRequested = True
         Me.RequestCancellation()
-        Await pending.ConfigureAwait(False)
+        Await pending.ConfigureAwait(True)
         Me.BeginInvoke(New Action(AddressOf Me.Close))
     End Sub
 

@@ -40,6 +40,7 @@ Partial Class Form1
         Me.OwnerLabel = New System.Windows.Forms.Label()
         Me.OwnerInput = New System.Windows.Forms.TextBox()
         Me.DelayLabel = New System.Windows.Forms.Label()
+        Me.DelayInputFrame = New GitHub_Repo_Cloner.UI.InputBorderFrame()
         Me.DelayInput = New System.Windows.Forms.NumericUpDown()
         Me.StartButton = New System.Windows.Forms.Button()
         Me.CancelRunButton = New System.Windows.Forms.Button()
@@ -63,6 +64,7 @@ Partial Class Form1
         Me.StatusLabel = New System.Windows.Forms.Label()
         Me.UpdateTimer = New System.Windows.Forms.Timer(Me.components)
         Me.OptionsPanel.SuspendLayout()
+        Me.DelayInputFrame.SuspendLayout()
         CType(Me.DelayInput, System.ComponentModel.ISupportInitialize).BeginInit()
         Me.ProgressPanel.SuspendLayout()
         Me.ActivityPanel.SuspendLayout()
@@ -198,7 +200,7 @@ Partial Class Form1
         Me.OptionsPanel.Controls.Add(Me.OwnerLabel)
         Me.OptionsPanel.Controls.Add(Me.OwnerInput)
         Me.OptionsPanel.Controls.Add(Me.DelayLabel)
-        Me.OptionsPanel.Controls.Add(Me.DelayInput)
+        Me.OptionsPanel.Controls.Add(Me.DelayInputFrame)
         Me.OptionsPanel.Controls.Add(Me.StartButton)
         Me.OptionsPanel.Controls.Add(Me.CancelRunButton)
         Me.OptionsPanel.Controls.Add(Me.DestinationLabel)
@@ -244,16 +246,26 @@ Partial Class Form1
         Me.DelayLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         Me.DelayLabel.UseMnemonic = False
         '
+        'DelayInputFrame
+        '
+        Me.DelayInputFrame.BackColor = System.Drawing.Color.FromArgb(13, 17, 23)
+        Me.DelayInputFrame.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
+        Me.DelayInputFrame.Controls.Add(Me.DelayInput)
+        Me.DelayInputFrame.Location = New System.Drawing.Point(228, 41)
+        Me.DelayInputFrame.Name = "DelayInputFrame"
+        Me.DelayInputFrame.Size = New System.Drawing.Size(112, 26)
+        Me.DelayInputFrame.TabIndex = 3
+        '
         'DelayInput
         '
         Me.DelayInput.BackColor = System.Drawing.Color.FromArgb(CType(CType(13, Byte), Integer), CType(CType(17, Byte), Integer), CType(CType(23, Byte), Integer))
-        Me.DelayInput.BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
+        Me.DelayInput.BorderStyle = System.Windows.Forms.BorderStyle.None
         Me.DelayInput.ForeColor = System.Drawing.Color.FromArgb(CType(CType(230, Byte), Integer), CType(CType(237, Byte), Integer), CType(CType(243, Byte), Integer))
-        Me.DelayInput.Location = New System.Drawing.Point(228, 41)
+        Me.DelayInput.Location = New System.Drawing.Point(0, 0)
         Me.DelayInput.Maximum = New Decimal(New Integer() {3600, 0, 0, 0})
         Me.DelayInput.Name = "DelayInput"
-        Me.DelayInput.Size = New System.Drawing.Size(112, 26)
-        Me.DelayInput.TabIndex = 3
+        Me.DelayInput.Size = New System.Drawing.Size(110, 24)
+        Me.DelayInput.TabIndex = 0
         Me.DelayInput.Value = New Decimal(New Integer() {2, 0, 0, 0})
         '
         'StartButton
@@ -575,6 +587,8 @@ Partial Class Form1
         Me.OptionsPanel.ResumeLayout(False)
         Me.OptionsPanel.PerformLayout()
         CType(Me.DelayInput, System.ComponentModel.ISupportInitialize).EndInit()
+        Me.DelayInputFrame.ResumeLayout(False)
+        Me.DelayInputFrame.PerformLayout()
         Me.ProgressPanel.ResumeLayout(False)
         Me.ActivityPanel.ResumeLayout(False)
         Me.ResumeLayout(False)
@@ -601,6 +615,7 @@ Partial Class Form1
     Friend WithEvents DestinationInput As TextBox
     Friend WithEvents BrowseButton As Button
     Friend WithEvents DelayLabel As Label
+    Friend WithEvents DelayInputFrame As UI.InputBorderFrame
     Friend WithEvents DelayInput As NumericUpDown
     Friend WithEvents StartButton As Button
     Friend WithEvents CancelRunButton As Button
