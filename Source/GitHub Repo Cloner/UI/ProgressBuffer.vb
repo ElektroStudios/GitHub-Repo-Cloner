@@ -15,16 +15,26 @@ Namespace UI
 
         Public ReadOnly Property HasPending As Boolean
             Get
-                Return Not pending.IsEmpty
+                Return Not Me.pending.IsEmpty
             End Get
         End Property
 
+#Region " Constructors "
+
+        ''' <summary>
+        ''' Initializes a new instance of the <see cref="ProgressBuffer"/> class.
+        ''' </summary>
+        Public Sub New()
+        End Sub
+
+#End Region
+
         Public Sub Report(value As BatchUpdate) Implements IProgress(Of BatchUpdate).Report
-            pending.Enqueue(value)
+            Me.pending.Enqueue(value)
         End Sub
 
         Public Function TryDequeue(ByRef value As BatchUpdate) As Boolean
-            Return pending.TryDequeue(value)
+            Return Me.pending.TryDequeue(value)
         End Function
 
     End Class

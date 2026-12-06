@@ -161,7 +161,7 @@ Option Infer Off
 ### Console tools
 
 - Every newly written interactive console utility pauses at the end. For existing CLI contracts, piped/redirected input, automation, CI and non-interactive use, provide an explicit no-pause mode or omit the pause where it would block the documented workflow. Do not add an unconditional pause to a scriptable production CLI or change its exit-code contract.
-- Human-facing file sizes are shown the way Explorer shows them (`StrFormatByteSizeW` on Windows), never as raw bytes by default. Preserve actual byte counts for machine-readable output, exact thresholds, diagnostics, comparisons or an explicit user request. On another platform, use an appropriate equivalent rather than inventing Win32 support. Verify the actual P/Invoke signature, units and native buffer capacity.
+- Human-facing file sizes are shown the way Explorer shows them (`StrFormatByteSizeEx` for this Windows application), never as raw bytes by default. Preserve actual byte counts for machine-readable output, exact thresholds, diagnostics, comparisons or an explicit user request. On another platform, use an appropriate equivalent rather than inventing Win32 support. Verify the actual P/Invoke signature, units and native buffer capacity.
 
 ## 7. Pitfalls already paid for
 

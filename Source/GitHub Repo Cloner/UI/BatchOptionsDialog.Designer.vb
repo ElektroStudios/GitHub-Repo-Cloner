@@ -1,0 +1,261 @@
+Option Strict On
+Option Explicit On
+Option Infer Off
+
+<Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()>
+Partial Class BatchOptionsDialog
+    Inherits Form
+
+    <DebuggerStepThrough()>
+    Private Sub InitializeComponent()
+        Me.SuspendLayout()
+        Me.ModeLabel = New Label()
+        Me.ModeInput = New ComboBox()
+        Me.DepthLabel = New Label()
+        Me.DepthInput = New NumericUpDown()
+        Me.ExistingLabel = New Label()
+        Me.ExistingInput = New ComboBox()
+        Me.ModeHelp = New Label()
+        Me.ExistingHelp = New Label()
+        Me.RememberInput = New UI.ForkCheckBox()
+        Me.NotifyInput = New UI.ForkCheckBox()
+        Me.GitLabel = New Label()
+        Me.GitInput = New TextBox()
+        Me.PickGitButton = New Button()
+        Me.ProfileLabel = New Label()
+        Me.ProfileInput = New ComboBox()
+        Me.LoadProfileButton = New Button()
+        Me.SaveProfileButton = New Button()
+        Me.DeleteProfileButton = New Button()
+        Me.ProfileSummary = New Label()
+        Me.OkayButton = New Button()
+        Me.DismissButton = New Button()
+        Me.ModeLabel.Name = "ModeLabel"
+        Me.ModeLabel.TabIndex = 0
+        Me.ModeLabel.Location = New Point(16, 16)
+        Me.ModeLabel.Size = New Size(220, 25)
+        Me.ModeLabel.Text = "Clone mode"
+        Me.Controls.Add(Me.ModeLabel)
+        Me.ModeInput.Name = "ModeInput"
+        Me.ModeInput.TabIndex = 1
+        Me.ModeInput.Location = New Point(16, 44)
+        Me.ModeInput.Size = New Size(340, 30)
+        Me.ModeInput.BackColor = Color.FromArgb(13, 17, 23)
+        Me.ModeInput.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.ModeInput.FlatStyle = FlatStyle.Flat
+        Me.ModeInput.DropDownStyle = ComboBoxStyle.DropDownList
+        Me.ModeInput.Items.AddRange(New Object() {"Full history (standard clone)", "Recent commits only (shallow clone)", "Download older file contents on demand"})
+        Me.Controls.Add(Me.ModeInput)
+        Me.DepthLabel.Name = "DepthLabel"
+        Me.DepthLabel.TabIndex = 2
+        Me.DepthLabel.Location = New Point(382, 16)
+        Me.DepthLabel.Size = New Size(150, 25)
+        Me.DepthLabel.Text = "History depth"
+        Me.Controls.Add(Me.DepthLabel)
+        Me.DepthInput.Name = "DepthInput"
+        Me.DepthInput.TabIndex = 3
+        Me.DepthInput.Location = New Point(382, 44)
+        Me.DepthInput.Size = New Size(150, 30)
+        Me.DepthInput.BackColor = Color.FromArgb(13, 17, 23)
+        Me.DepthInput.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.DepthInput.BorderStyle = BorderStyle.FixedSingle
+        Me.DepthInput.Minimum = 1
+        Me.DepthInput.Maximum = 1000000
+        Me.DepthInput.Value = 1
+        Me.Controls.Add(Me.DepthInput)
+        Me.ModeHelp.Name = "ModeHelp"
+        Me.ModeHelp.Location = New Point(16, 78)
+        Me.ModeHelp.Size = New Size(516, 58)
+        Me.ModeHelp.ForeColor = Color.FromArgb(139, 148, 158)
+        Me.Controls.Add(Me.ModeHelp)
+        Me.ExistingLabel.Name = "ExistingLabel"
+        Me.ExistingLabel.TabIndex = 4
+        Me.ExistingLabel.Location = New Point(16, 141)
+        Me.ExistingLabel.Size = New Size(400, 25)
+        Me.ExistingLabel.Text = "Existing repositories"
+        Me.Controls.Add(Me.ExistingLabel)
+        Me.ExistingInput.Name = "ExistingInput"
+        Me.ExistingInput.TabIndex = 5
+        Me.ExistingInput.Location = New Point(16, 169)
+        Me.ExistingInput.Size = New Size(516, 30)
+        Me.ExistingInput.BackColor = Color.FromArgb(13, 17, 23)
+        Me.ExistingInput.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.ExistingInput.FlatStyle = FlatStyle.Flat
+        Me.ExistingInput.DropDownStyle = ComboBoxStyle.DropDownList
+        Me.ExistingInput.Items.AddRange(New Object() {"Skip existing copies (recommended)", "Fetch remote changes only", "Update local files safely (fast-forward)"})
+        Me.Controls.Add(Me.ExistingInput)
+        Me.ExistingHelp.Name = "ExistingHelp"
+        Me.ExistingHelp.Location = New Point(16, 203)
+        Me.ExistingHelp.Size = New Size(516, 58)
+        Me.ExistingHelp.ForeColor = Color.FromArgb(139, 148, 158)
+        Me.Controls.Add(Me.ExistingHelp)
+        Me.RememberInput.Name = "RememberInput"
+        Me.RememberInput.TabIndex = 7
+        Me.RememberInput.Location = New Point(16, 265)
+        Me.RememberInput.Size = New Size(516, 28)
+        Me.RememberInput.Text = "Remember last configuration"
+        Me.Controls.Add(Me.RememberInput)
+        Me.NotifyInput.Name = "NotifyInput"
+        Me.NotifyInput.TabIndex = 8
+        Me.NotifyInput.Location = New Point(16, 298)
+        Me.NotifyInput.Size = New Size(516, 28)
+        Me.NotifyInput.Text = "Notify when finished"
+        Me.Controls.Add(Me.NotifyInput)
+        Me.GitLabel.Name = "GitLabel"
+        Me.GitLabel.TabIndex = 9
+        Me.GitLabel.Location = New Point(16, 337)
+        Me.GitLabel.Size = New Size(516, 25)
+        Me.GitLabel.Text = "Git executable (leave blank to detect automatically)"
+        Me.Controls.Add(Me.GitLabel)
+        Me.GitInput.Name = "GitInput"
+        Me.GitInput.TabIndex = 10
+        Me.GitInput.Location = New Point(16, 365)
+        Me.GitInput.Size = New Size(429, 28)
+        Me.GitInput.BackColor = Color.FromArgb(13, 17, 23)
+        Me.GitInput.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.GitInput.BorderStyle = BorderStyle.FixedSingle
+        Me.Controls.Add(Me.GitInput)
+        Me.PickGitButton.Name = "PickGitButton"
+        Me.PickGitButton.TabIndex = 11
+        Me.PickGitButton.Location = New Point(451, 362)
+        Me.PickGitButton.Size = New Size(81, 33)
+        Me.PickGitButton.Text = "Browse…"
+        Me.PickGitButton.FlatStyle = FlatStyle.Flat
+        Me.PickGitButton.BackColor = Color.FromArgb(33, 38, 45)
+        Me.PickGitButton.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.PickGitButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(40, 46, 51)
+        Me.PickGitButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(48, 54, 61)
+        Me.PickGitButton.UseVisualStyleBackColor = False
+        Me.PickGitButton.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 61)
+        Me.PickGitButton.UseMnemonic = False
+        Me.Controls.Add(Me.PickGitButton)
+        Me.ProfileLabel.Name = "ProfileLabel"
+        Me.ProfileLabel.TabIndex = 12
+        Me.ProfileLabel.Location = New Point(16, 412)
+        Me.ProfileLabel.Size = New Size(516, 25)
+        Me.ProfileLabel.Text = "Saved profiles"
+        Me.Controls.Add(Me.ProfileLabel)
+        Me.ProfileInput.Name = "ProfileInput"
+        Me.ProfileInput.TabIndex = 13
+        Me.ProfileInput.Location = New Point(16, 441)
+        Me.ProfileInput.Size = New Size(516, 30)
+        Me.ProfileInput.BackColor = Color.FromArgb(13, 17, 23)
+        Me.ProfileInput.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.ProfileInput.FlatStyle = FlatStyle.Flat
+        Me.ProfileInput.DropDownStyle = ComboBoxStyle.DropDown
+        Me.Controls.Add(Me.ProfileInput)
+        Me.LoadProfileButton.Name = "LoadProfileButton"
+        Me.LoadProfileButton.TabIndex = 14
+        Me.LoadProfileButton.Location = New Point(16, 479)
+        Me.LoadProfileButton.Size = New Size(164, 34)
+        Me.LoadProfileButton.Text = "Load"
+        Me.LoadProfileButton.FlatStyle = FlatStyle.Flat
+        Me.LoadProfileButton.BackColor = Color.FromArgb(33, 38, 45)
+        Me.LoadProfileButton.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.LoadProfileButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(40, 46, 51)
+        Me.LoadProfileButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(48, 54, 61)
+        Me.LoadProfileButton.UseVisualStyleBackColor = False
+        Me.LoadProfileButton.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 61)
+        Me.LoadProfileButton.UseMnemonic = False
+        Me.Controls.Add(Me.LoadProfileButton)
+        Me.SaveProfileButton.Name = "SaveProfileButton"
+        Me.SaveProfileButton.TabIndex = 15
+        Me.SaveProfileButton.Location = New Point(192, 479)
+        Me.SaveProfileButton.Size = New Size(164, 34)
+        Me.SaveProfileButton.Text = "Save"
+        Me.SaveProfileButton.FlatStyle = FlatStyle.Flat
+        Me.SaveProfileButton.BackColor = Color.FromArgb(33, 38, 45)
+        Me.SaveProfileButton.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.SaveProfileButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(40, 46, 51)
+        Me.SaveProfileButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(48, 54, 61)
+        Me.SaveProfileButton.UseVisualStyleBackColor = False
+        Me.SaveProfileButton.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 61)
+        Me.SaveProfileButton.UseMnemonic = False
+        Me.Controls.Add(Me.SaveProfileButton)
+        Me.DeleteProfileButton.Name = "DeleteProfileButton"
+        Me.DeleteProfileButton.TabIndex = 16
+        Me.DeleteProfileButton.Location = New Point(368, 479)
+        Me.DeleteProfileButton.Size = New Size(164, 34)
+        Me.DeleteProfileButton.Text = "Delete"
+        Me.DeleteProfileButton.FlatStyle = FlatStyle.Flat
+        Me.DeleteProfileButton.BackColor = Color.FromArgb(33, 38, 45)
+        Me.DeleteProfileButton.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.DeleteProfileButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(40, 46, 51)
+        Me.DeleteProfileButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(48, 54, 61)
+        Me.DeleteProfileButton.UseVisualStyleBackColor = False
+        Me.DeleteProfileButton.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 61)
+        Me.DeleteProfileButton.UseMnemonic = False
+        Me.Controls.Add(Me.DeleteProfileButton)
+        Me.ProfileSummary.Name = "ProfileSummary"
+        Me.ProfileSummary.TabIndex = 17
+        Me.ProfileSummary.Location = New Point(16, 524)
+        Me.ProfileSummary.Size = New Size(516, 60)
+        Me.ProfileSummary.AutoEllipsis = True
+        Me.Controls.Add(Me.ProfileSummary)
+        Me.OkayButton.Name = "OkayButton"
+        Me.OkayButton.TabIndex = 18
+        Me.OkayButton.Location = New Point(330, 591)
+        Me.OkayButton.Size = New Size(98, 36)
+        Me.OkayButton.Text = "OK"
+        Me.OkayButton.FlatStyle = FlatStyle.Flat
+        Me.OkayButton.BackColor = Color.FromArgb(33, 38, 45)
+        Me.OkayButton.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.OkayButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(40, 46, 51)
+        Me.OkayButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(48, 54, 61)
+        Me.OkayButton.UseVisualStyleBackColor = False
+        Me.OkayButton.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 61)
+        Me.OkayButton.UseMnemonic = False
+        Me.Controls.Add(Me.OkayButton)
+        Me.DismissButton.Name = "DismissButton"
+        Me.DismissButton.TabIndex = 19
+        Me.DismissButton.Location = New Point(434, 591)
+        Me.DismissButton.Size = New Size(98, 36)
+        Me.DismissButton.Text = "Cancel"
+        Me.DismissButton.FlatStyle = FlatStyle.Flat
+        Me.DismissButton.BackColor = Color.FromArgb(33, 38, 45)
+        Me.DismissButton.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.DismissButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(40, 46, 51)
+        Me.DismissButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(48, 54, 61)
+        Me.DismissButton.UseVisualStyleBackColor = False
+        Me.DismissButton.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 61)
+        Me.DismissButton.UseMnemonic = False
+        Me.DismissButton.DialogResult = DialogResult.Cancel
+        Me.Controls.Add(Me.DismissButton)
+        Me.AutoScaleDimensions = New SizeF(96.0!, 96.0!)
+        Me.AutoScaleMode = AutoScaleMode.Dpi
+        Me.ClientSize = New Size(548, 639)
+        Me.BackColor = Color.FromArgb(13, 17, 23)
+        Me.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.Font = New Font("Segoe UI", 10.0!)
+        Me.StartPosition = FormStartPosition.CenterParent
+        Me.MinimizeBox = False
+        Me.MaximizeBox = False
+        Me.ShowInTaskbar = False
+        Me.FormBorderStyle = FormBorderStyle.FixedDialog
+        Me.Text = "Batch options"
+        Me.ResumeLayout(False)
+        Me.PerformLayout()
+    End Sub
+
+    Friend WithEvents ModeLabel As Label
+    Friend WithEvents ModeInput As ComboBox
+    Friend WithEvents DepthLabel As Label
+    Friend WithEvents DepthInput As NumericUpDown
+    Friend WithEvents ExistingLabel As Label
+    Friend WithEvents ExistingInput As ComboBox
+    Friend WithEvents ModeHelp As Label
+    Friend WithEvents ExistingHelp As Label
+    Friend WithEvents RememberInput As UI.ForkCheckBox
+    Friend WithEvents NotifyInput As UI.ForkCheckBox
+    Friend WithEvents GitLabel As Label
+    Friend WithEvents GitInput As TextBox
+    Friend WithEvents PickGitButton As Button
+    Friend WithEvents ProfileLabel As Label
+    Friend WithEvents ProfileInput As ComboBox
+    Friend WithEvents LoadProfileButton As Button
+    Friend WithEvents SaveProfileButton As Button
+    Friend WithEvents DeleteProfileButton As Button
+    Friend WithEvents ProfileSummary As Label
+    Friend WithEvents OkayButton As Button
+    Friend WithEvents DismissButton As Button
+End Class

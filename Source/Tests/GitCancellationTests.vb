@@ -10,6 +10,17 @@ Imports System.Threading.Tasks
 Imports GitHub_Repo_Cloner.Core
 
 Public NotInheritable Class GitCancellationTests
+
+#Region " Constructors "
+
+    ''' <summary>
+    ''' Initializes a new instance of the <see cref="GitCancellationTests"/> class.
+    ''' </summary>
+    Public Sub New()
+    End Sub
+
+#End Region
+
     <Fact>
     Public Async Function CancelInterruptsGitWhileServerWithholdsItsResponse() As Task
         Dim server As New TcpListener(IPAddress.Loopback, 0)

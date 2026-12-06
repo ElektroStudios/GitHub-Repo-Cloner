@@ -15,6 +15,16 @@ Public NotInheritable Class CatalogTests
 
     Private Shared ReadOnly Now As New DateTimeOffset(2026, 11, 22, 12, 0, 0, TimeSpan.Zero)
 
+#Region " Constructors "
+
+    ''' <summary>
+    ''' Initializes a new instance of the <see cref="CatalogTests"/> class.
+    ''' </summary>
+    Public Sub New()
+    End Sub
+
+#End Region
+
     <Fact>
     Public Sub InvalidTokenNeverAppearsInTheDiagnostic()
         Using client As New HttpClient()
@@ -50,6 +60,29 @@ Public NotInheritable Class CatalogTests
             Assert.Contains("/users/Momo/repos", requests(0).AbsolutePath)
             Assert.EndsWith("page=2", requests(1).Query)
             Assert.Equal(TimeSpan.FromMilliseconds(500), Assert.Single(waits))
+        End Using
+    End Function
+
+    ''' <summary>
+    ''' Retains optional catalog metadata and distinguishes archived repositories from forks.
+    ''' </summary>
+    ''' <returns>
+    ''' A task representing completion of the test or asynchronous operation.
+    ''' </returns>
+    <Fact>
+    Public Async Function PreservesOptionalRepositoryMetadata() As Task
+        Using client As New HttpClient(New FakeHttp(Function(request As HttpRequestMessage) As HttpResponseMessage
+            Return CreateResponse(200, "[{""name"":""Repo"",""fork"":false,""archived"":true,""size"":1536,""language"":""Visual Basic .NET"",""description"":""Example"",""stargazers_count"":7,""pushed_at"":""2026-01-02T03:04:05Z""}]")
+        End Function))
+            Dim records As IReadOnlyList(Of Repository) = Await ClientFor(client, New List(Of TimeSpan)()).GetRepositoriesAsync("owner", Sub(message As String) Return, CancellationToken.None).ConfigureAwait(False)
+            Dim item As Repository = Assert.Single(records)
+            Assert.True(item.IsArchived)
+            Assert.False(item.IsFork)
+            Assert.Equal(1536L, item.SizeKiB)
+            Assert.Equal("Visual Basic .NET", item.Language)
+            Assert.Equal("Example", item.Description)
+            Assert.Equal(7, item.Stars)
+            Assert.Equal("2026-01-02T03:04:05Z", item.PushedAt)
         End Using
     End Function
 
@@ -224,7 +257,7 @@ Public NotInheritable Class CatalogTests
         End Sub
         Protected Overrides Function SendAsync(request As HttpRequestMessage, cancellationToken As CancellationToken) As Task(Of HttpResponseMessage)
             cancellationToken.ThrowIfCancellationRequested()
-            Return Task.FromResult(respond(request))
+            Return Task.FromResult(Me.respond(request))
         End Function
     End Class
 End Class

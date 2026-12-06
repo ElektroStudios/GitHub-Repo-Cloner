@@ -1,6 +1,6 @@
 ---
 name: github-repo-cloner
-description: Maintain, review, refactor, test and document GitHub Repo Cloner, a VB.NET net48 WinForms batch cloner of public repositories. Use for GitHub REST discovery, fork filtering, staged Git clones, immediate cancellation, process ownership, DPAPI API tokens, dark controls, progress, xUnit v3, CI and release work. También para corregir errores, revisar código, modificar la interfaz y preparar entregas de este proyecto.
+description: Maintain, review, refactor, test and document GitHub Repo Cloner, a VB.NET net48 WinForms batch cloner of public repositories. Use for GitHub REST discovery, repository metadata and selection, archive/fork filtering, clone modes, safe optional updates, staged Git clones, immediate cancellation, process ownership, DPAPI API tokens, dark controls, progress, xUnit v3, CI and release work. También para corregir errores, revisar código, modificar la interfaz y preparar entregas de este proyecto.
 ---
 
 # GitHub Repo Cloner engineering workflow
@@ -17,8 +17,9 @@ description: Maintain, review, refactor, test and document GitHub Repo Cloner, a
 - [UI and controls](references/ui-and-controls.md): dark UI, designer, English culture, progress buffering, confirmation and accessibility.
 
 ## Non-negotiable contracts
-- Public repositories only; optional forks off by default. Never confuse API authentication with Git clone authentication.
-- Existing destinations are untouched and skipped immediately. Never delete or overwrite a completed repository; only clean staging directories owned by the current operation.
+- Public repositories only; all categories initially included by default. Fork and archive options belong in the repository browser, not the main form or advanced options. Never confuse API authentication with Git clone authentication. Keep operations sequential: no parallel clones or updates, mirror mode or full backup features.
+- Existing destinations are untouched and skipped immediately by default. Confirm explicit Fetch or FastForward operations, verify repository identity and safe state, never force-reset, clean, replace or recursively delete an existing repository. Fast-forwards may apply upstream tracked-file removals. Only clean staging directories owned by the current operation.
+- Preserve the current applied selection, including an explicit empty selection, individual outcomes, retry context and non-secret settings/profile persistence. Start cloning uses that selection directly; browsing is optional and must not show a prompt to switch between all repositories and the selection. Do not treat GitHub repository size as network transfer size or estimate unavailable exact totals.
 - Cancellation must interrupt Git without waiting for the remaining transfer. Confirm user-initiated Cancel and window close with the standard warning Yes/No dialog, default No. Wait only for termination and cleanup; retain completed repositories.
 - Keep API and subprocess retries bounded, respect service limits, and never leak credentials. No live user-account, real token, remote clone or destructive filesystem test without explicit authorization.
 - Keep the UI responsive and retain the independent Core and xUnit v3 projects; do not introduce legacy APIs unsupported by net48 or remove active dependencies merely to simplify a sandbox build.

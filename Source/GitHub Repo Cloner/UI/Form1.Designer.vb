@@ -22,9 +22,17 @@ Partial Class Form1
     <DebuggerStepThrough()>
     Private Sub InitializeComponent()
         Me.components = New System.ComponentModel.Container()
+        Me.CompletionNotification = New System.Windows.Forms.NotifyIcon(Me.components)
+        Me.NotificationTimer = New System.Windows.Forms.Timer(Me.components)
+        Me.StatisticsLabel = New System.Windows.Forms.Label()
         Dim resources As System.ComponentModel.ComponentResourceManager = New System.ComponentModel.ComponentResourceManager(GetType(Form1))
+        Me.SelectionButton = New System.Windows.Forms.Button()
+        Me.AdvancedButton = New System.Windows.Forms.Button()
+        Me.ResultsButton = New System.Windows.Forms.Button()
+        Me.RetryButton = New System.Windows.Forms.Button()
+        Me.ExportLogButton = New System.Windows.Forms.Button()
         Me.TokenButton = New System.Windows.Forms.Button()
-        Me.ForksInput = New GitHub_Repo_Cloner.UI.ForkCheckBox()
+        Me.SelectionSummary = New System.Windows.Forms.Label()
         Me.Subtitle = New System.Windows.Forms.Label()
         Me.RepositoryTip = New System.Windows.Forms.ToolTip(Me.components)
         Me.RepositoryButton = New GitHub_Repo_Cloner.UI.IconButton()
@@ -72,15 +80,16 @@ Partial Class Form1
         Me.TokenButton.TabIndex = 6
         Me.TokenButton.Text = "API token…"
         '
-        'ForksInput
+        'SelectionSummary
         '
-        Me.ForksInput.Anchor = CType((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
-        Me.ForksInput.FlatStyle = System.Windows.Forms.FlatStyle.Flat
-        Me.ForksInput.Location = New System.Drawing.Point(490, 11)
-        Me.ForksInput.Name = "ForksInput"
-        Me.ForksInput.Size = New System.Drawing.Size(140, 34)
-        Me.ForksInput.TabIndex = 5
-        Me.ForksInput.Text = "Include forks"
+        Me.SelectionSummary.Anchor = AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right
+        Me.SelectionSummary.Location = New Point(24, 665)
+        Me.SelectionSummary.Size = New Size(804, 24)
+        Me.SelectionSummary.TextAlign = ContentAlignment.MiddleLeft
+        Me.SelectionSummary.AutoEllipsis = True
+        Me.SelectionSummary.ForeColor = Color.FromArgb(139, 148, 158)
+        Me.SelectionSummary.Text = "Repositories to process: all public repositories"
+        Me.SelectionSummary.Name = "SelectionSummary"
         '
         'Subtitle
         '
@@ -113,6 +122,79 @@ Partial Class Form1
         Me.OptionsPanel.Anchor = CType(((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left) _
             Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.OptionsPanel.BackColor = System.Drawing.Color.FromArgb(CType(CType(22, Byte), Integer), CType(CType(27, Byte), Integer), CType(CType(34, Byte), Integer))
+        Me.SelectionButton.Location = New System.Drawing.Point(18, 163)
+        Me.SelectionButton.Size = New System.Drawing.Size(205, 34)
+        Me.SelectionButton.Name = "SelectionButton"
+        Me.SelectionButton.TabIndex = 9
+        Me.SelectionButton.Text = "Browse repositories…"
+        Me.SelectionButton.UseMnemonic = False
+        Me.SelectionButton.FlatStyle = FlatStyle.Flat
+        Me.SelectionButton.BackColor = Color.FromArgb(33, 38, 45)
+        Me.SelectionButton.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.SelectionButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(40, 46, 51)
+        Me.SelectionButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(48, 54, 61)
+        Me.SelectionButton.UseVisualStyleBackColor = False
+        Me.SelectionButton.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 61)
+        Me.OptionsPanel.Controls.Add(Me.SelectionButton)
+        Me.AdvancedButton.Location = New System.Drawing.Point(230, 163)
+        Me.AdvancedButton.Size = New System.Drawing.Size(125, 34)
+        Me.AdvancedButton.Name = "AdvancedButton"
+        Me.AdvancedButton.TabIndex = 10
+        Me.AdvancedButton.Text = "Options…"
+        Me.AdvancedButton.UseMnemonic = False
+        Me.AdvancedButton.FlatStyle = FlatStyle.Flat
+        Me.AdvancedButton.BackColor = Color.FromArgb(33, 38, 45)
+        Me.AdvancedButton.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.AdvancedButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(40, 46, 51)
+        Me.AdvancedButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(48, 54, 61)
+        Me.AdvancedButton.UseVisualStyleBackColor = False
+        Me.AdvancedButton.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 61)
+        Me.OptionsPanel.Controls.Add(Me.AdvancedButton)
+        Me.ResultsButton.Location = New System.Drawing.Point(362, 163)
+        Me.ResultsButton.Size = New System.Drawing.Size(125, 34)
+        Me.ResultsButton.Name = "ResultsButton"
+        Me.ResultsButton.TabIndex = 11
+        Me.ResultsButton.Text = "Results…"
+        Me.ResultsButton.UseMnemonic = False
+        Me.ResultsButton.FlatStyle = FlatStyle.Flat
+        Me.ResultsButton.BackColor = Color.FromArgb(33, 38, 45)
+        Me.ResultsButton.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.ResultsButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(40, 46, 51)
+        Me.ResultsButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(48, 54, 61)
+        Me.ResultsButton.UseVisualStyleBackColor = False
+        Me.ResultsButton.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 61)
+        Me.ResultsButton.Enabled = False
+        Me.OptionsPanel.Controls.Add(Me.ResultsButton)
+        Me.RetryButton.Location = New System.Drawing.Point(494, 163)
+        Me.RetryButton.Size = New System.Drawing.Size(135, 34)
+        Me.RetryButton.Name = "RetryButton"
+        Me.RetryButton.TabIndex = 12
+        Me.RetryButton.Text = "Retry failed"
+        Me.RetryButton.UseMnemonic = False
+        Me.RetryButton.FlatStyle = FlatStyle.Flat
+        Me.RetryButton.BackColor = Color.FromArgb(33, 38, 45)
+        Me.RetryButton.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.RetryButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(40, 46, 51)
+        Me.RetryButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(48, 54, 61)
+        Me.RetryButton.UseVisualStyleBackColor = False
+        Me.RetryButton.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 61)
+        Me.RetryButton.Enabled = False
+        Me.OptionsPanel.Controls.Add(Me.RetryButton)
+        Me.ExportLogButton.Location = New System.Drawing.Point(636, 163)
+        Me.ExportLogButton.Size = New System.Drawing.Size(152, 34)
+        Me.ExportLogButton.Name = "ExportLogButton"
+        Me.ExportLogButton.TabIndex = 13
+        Me.ExportLogButton.Text = "Export log…"
+        Me.ExportLogButton.UseMnemonic = False
+        Me.ExportLogButton.FlatStyle = FlatStyle.Flat
+        Me.ExportLogButton.BackColor = Color.FromArgb(33, 38, 45)
+        Me.ExportLogButton.ForeColor = Color.FromArgb(230, 237, 243)
+        Me.ExportLogButton.FlatAppearance.MouseDownBackColor = Color.FromArgb(40, 46, 51)
+        Me.ExportLogButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(48, 54, 61)
+        Me.ExportLogButton.UseVisualStyleBackColor = False
+        Me.ExportLogButton.FlatAppearance.BorderColor = Color.FromArgb(48, 54, 61)
+        Me.ExportLogButton.Enabled = False
+        Me.OptionsPanel.Controls.Add(Me.ExportLogButton)
         Me.OptionsPanel.Controls.Add(Me.OwnerLabel)
         Me.OptionsPanel.Controls.Add(Me.OwnerInput)
         Me.OptionsPanel.Controls.Add(Me.DelayLabel)
@@ -124,7 +206,7 @@ Partial Class Form1
         Me.OptionsPanel.Controls.Add(Me.BrowseButton)
         Me.OptionsPanel.Location = New System.Drawing.Point(22, 57)
         Me.OptionsPanel.Name = "OptionsPanel"
-        Me.OptionsPanel.Size = New System.Drawing.Size(806, 165)
+        Me.OptionsPanel.Size = New System.Drawing.Size(806, 210)
         Me.OptionsPanel.TabIndex = 0
         '
         'OwnerLabel
@@ -254,6 +336,18 @@ Partial Class Form1
         Me.ProgressPanel.Anchor = CType(((System.Windows.Forms.AnchorStyles.Top Or System.Windows.Forms.AnchorStyles.Left) _
             Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.ProgressPanel.BackColor = System.Drawing.Color.FromArgb(CType(CType(22, Byte), Integer), CType(CType(27, Byte), Integer), CType(CType(34, Byte), Integer))
+        Me.StatisticsLabel.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
+        Me.StatisticsLabel.AutoEllipsis = True
+        Me.StatisticsLabel.Name = "StatisticsLabel"
+        Me.StatisticsLabel.TabIndex = 10
+        Me.StatisticsLabel.UseMnemonic = False
+        Me.StatisticsLabel.Location = New Point(18, 152)
+        Me.StatisticsLabel.Size = New Size(770, 26)
+        Me.StatisticsLabel.ForeColor = Color.FromArgb(139, 148, 158)
+        Me.StatisticsLabel.Text = "Elapsed —  ·  Reported transfer —  ·  Avg. rate —"
+        Me.StatisticsLabel.TextAlign = ContentAlignment.MiddleLeft
+        Me.ProgressPanel.Controls.Add(Me.StatisticsLabel)
+        Me.NotificationTimer.Interval = 10000
         Me.ProgressPanel.Controls.Add(Me.BatchHeading)
         Me.ProgressPanel.Controls.Add(Me.BatchCounter)
         Me.ProgressPanel.Controls.Add(Me.TotalCount)
@@ -264,9 +358,9 @@ Partial Class Form1
         Me.ProgressPanel.Controls.Add(Me.CurrentRepo)
         Me.ProgressPanel.Controls.Add(Me.TransferStats)
         Me.ProgressPanel.Controls.Add(Me.TransferBar)
-        Me.ProgressPanel.Location = New System.Drawing.Point(22, 231)
+        Me.ProgressPanel.Location = New System.Drawing.Point(22, 276)
         Me.ProgressPanel.Name = "ProgressPanel"
-        Me.ProgressPanel.Size = New System.Drawing.Size(806, 158)
+        Me.ProgressPanel.Size = New System.Drawing.Size(806, 185)
         Me.ProgressPanel.TabIndex = 1
         '
         'BatchHeading
@@ -400,7 +494,7 @@ Partial Class Form1
         Me.ActivityPanel.BackColor = System.Drawing.Color.FromArgb(CType(CType(22, Byte), Integer), CType(CType(27, Byte), Integer), CType(CType(34, Byte), Integer))
         Me.ActivityPanel.Controls.Add(Me.ActivityLabel)
         Me.ActivityPanel.Controls.Add(Me.ActivityLog)
-        Me.ActivityPanel.Location = New System.Drawing.Point(22, 398)
+        Me.ActivityPanel.Location = New System.Drawing.Point(22, 470)
         Me.ActivityPanel.Name = "ActivityPanel"
         Me.ActivityPanel.Size = New System.Drawing.Size(806, 168)
         Me.ActivityPanel.TabIndex = 2
@@ -445,7 +539,7 @@ Partial Class Form1
             Or System.Windows.Forms.AnchorStyles.Right), System.Windows.Forms.AnchorStyles)
         Me.StatusLabel.AutoEllipsis = True
         Me.StatusLabel.ForeColor = System.Drawing.Color.FromArgb(CType(CType(139, Byte), Integer), CType(CType(148, Byte), Integer), CType(CType(158, Byte), Integer))
-        Me.StatusLabel.Location = New System.Drawing.Point(24, 569)
+        Me.StatusLabel.Location = New System.Drawing.Point(24, 641)
         Me.StatusLabel.Name = "StatusLabel"
         Me.StatusLabel.Size = New System.Drawing.Size(804, 24)
         Me.StatusLabel.TabIndex = 3
@@ -461,8 +555,8 @@ Partial Class Form1
         Me.AutoScaleDimensions = New System.Drawing.SizeF(96.0!, 96.0!)
         Me.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi
         Me.BackColor = System.Drawing.Color.FromArgb(CType(CType(13, Byte), Integer), CType(CType(17, Byte), Integer), CType(CType(23, Byte), Integer))
-        Me.ClientSize = New System.Drawing.Size(850, 601)
-        Me.Controls.Add(Me.ForksInput)
+        Me.ClientSize = New System.Drawing.Size(850, 697)
+        Me.Controls.Add(Me.SelectionSummary)
         Me.Controls.Add(Me.TokenButton)
         Me.Controls.Add(Me.Subtitle)
         Me.Controls.Add(Me.RepositoryButton)
@@ -474,10 +568,10 @@ Partial Class Form1
         Me.Font = New System.Drawing.Font("Segoe UI", 10.5!)
         Me.ForeColor = System.Drawing.Color.FromArgb(CType(CType(230, Byte), Integer), CType(CType(237, Byte), Integer), CType(CType(243, Byte), Integer))
         Me.Icon = CType(resources.GetObject("$this.Icon"), System.Drawing.Icon)
-        Me.MinimumSize = New System.Drawing.Size(792, 627)
+        Me.MinimumSize = New System.Drawing.Size(866, 723)
         Me.Name = "Form1"
         Me.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen
-        Me.Text = "GitHub Repo Cloner 1.0.0"
+        Me.Text = "GitHub Repo Cloner 2.0.0"
         Me.OptionsPanel.ResumeLayout(False)
         Me.OptionsPanel.PerformLayout()
         CType(Me.DelayInput, System.ComponentModel.ISupportInitialize).EndInit()
@@ -487,10 +581,18 @@ Partial Class Form1
 
     End Sub
 
+    Friend WithEvents SelectionButton As Button
+    Friend WithEvents AdvancedButton As Button
+    Friend WithEvents ResultsButton As Button
+    Friend WithEvents RetryButton As Button
+    Friend WithEvents ExportLogButton As Button
+    Friend WithEvents StatisticsLabel As Label
+    Friend WithEvents CompletionNotification As NotifyIcon
+    Friend WithEvents NotificationTimer As Timer
     Friend WithEvents Subtitle As Label
     Friend WithEvents RepositoryButton As UI.IconButton
     Friend WithEvents TokenButton As Button
-    Friend WithEvents ForksInput As UI.ForkCheckBox
+    Friend WithEvents SelectionSummary As Label
     Friend WithEvents RepositoryTip As ToolTip
     Friend WithEvents OptionsPanel As Panel
     Friend WithEvents OwnerLabel As Label

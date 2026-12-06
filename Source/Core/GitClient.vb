@@ -13,39 +13,354 @@ Imports Microsoft.Win32.SafeHandles
 
 ''' <summary>Runs Git without a console window and reports transfer information from stderr.</summary>
 Public NotInheritable Class GitClient
-    Implements IGitClient
+    Implements IGitClient, IExistingRepositoryGitClient
 
     Private Shared ReadOnly StalledNetwork As New Regex(
         "could not resolve (host|proxy)|failed to connect|connection (reset|timed out|closed|refused)|operation (timed out|too slow)|early EOF|remote end hung up|HTTP (429|50[0234])|returned error: (429|50[0234])|SSL connection timeout|unexpected disconnect",
-        RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)
+        RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant, TimeSpan.FromSeconds(30))
     Private gitPath As String
 
+    ''' <summary>
+    ''' The optional fully qualified Git executable path supplied by the user.
+    ''' </summary>
+    Private ReadOnly configuredPath As String
+
+    ''' <summary>
+    ''' The selected working-copy clone mode.
+    ''' </summary>
+    Private ReadOnly mode As CloneMode
+
+    ''' <summary>
+    ''' The requested history depth for shallow clones.
+    ''' </summary>
+    Private ReadOnly depth As Integer
+
+    ''' <summary>
+    ''' Initializes a new instance of the <see cref="GitClient"/> class.
+    ''' </summary>
+    ''' <param name="mode">
+    ''' The selected clone mode.
+    ''' </param>
+    ''' <param name="depth">
+    ''' The requested shallow clone depth.
+    ''' </param>
+    ''' <param name="executable">
+    ''' An optional fully qualified path to the Git executable.
+    ''' </param>
+    '''
+    ''' <exception cref="ArgumentOutOfRangeException">
+    ''' The clone mode is unsupported or the shallow depth is less than one.
+    ''' </exception>
+    Public Sub New(Optional mode As CloneMode = CloneMode.Full, Optional depth As Integer = 1,
+                   Optional executable As String = Nothing)
+        If Not [Enum].IsDefined(GetType(CloneMode), mode) Then Throw New ArgumentOutOfRangeException(NameOf(mode))
+#If NETCOREAPP Then
+        ArgumentOutOfRangeException.ThrowIfLessThan(depth, 1)
+#Else
+        If depth < 1 Then Throw New ArgumentOutOfRangeException(NameOf(depth))
+#End If
+        Me.mode = mode
+        Me.depth = depth
+        Me.configuredPath = If(executable, String.Empty)
+    End Sub
+
+    ''' <summary>
+    ''' Returns only the allowlisted Git arguments associated with the selected clone mode.
+    ''' </summary>
+    ''' <param name="mode">
+    ''' The selected clone mode.
+    ''' </param>
+    ''' <param name="depth">
+    ''' The requested shallow clone depth.
+    ''' </param>
+    ''' <returns>
+    ''' The allowlisted argument fragment, including its trailing separator when nonempty.
+    ''' </returns>
+    '''
+    ''' <exception cref="ArgumentOutOfRangeException">
+    ''' The mode is unsupported or the shallow depth is less than one.
+    ''' </exception>
+    Friend Shared Function ModeArguments(mode As CloneMode, depth As Integer) As String
+        Select Case mode
+            Case CloneMode.Full : Return String.Empty
+            Case CloneMode.Shallow
+#If NETCOREAPP Then
+                ArgumentOutOfRangeException.ThrowIfLessThan(depth, 1)
+#Else
+                If depth < 1 Then Throw New ArgumentOutOfRangeException(NameOf(depth))
+#End If
+                Return FormattableString.Invariant($"--depth {depth} ")
+            Case CloneMode.Partial : Return "--filter=blob:none "
+            Case Else : Throw New ArgumentOutOfRangeException(NameOf(mode))
+        End Select
+    End Function
+
+    ''' <summary>
+    ''' Locates or validates Git and checks that the executable reports a valid version.
+    ''' </summary>
+    ''' <param name="cancellation">
+    ''' The cancellation token for the operation.
+    ''' </param>
+    ''' <returns>
+    ''' A task representing Git executable verification.
+    ''' </returns>
+    '''
+    ''' <exception cref="FileNotFoundException">
+    ''' The configured executable or an automatically discovered Git installation is unavailable.
+    ''' </exception>
+    ''' <exception cref="ArgumentException">
+    ''' The configured executable path is not fully qualified.
+    ''' </exception>
+    ''' <exception cref="InvalidOperationException">
+    ''' Git does not report a valid version.
+    ''' </exception>
     Public Async Function CheckAsync(cancellation As CancellationToken) As Task Implements IGitClient.CheckAsync
         cancellation.ThrowIfCancellationRequested()
-        gitPath = FindGit()
-        Dim result As CommandResult = Await RunAsync("--version", Sub(transfer As GitTransfer) Return, cancellation).ConfigureAwait(False)
-        If result.ExitCode <> 0 OrElse Not result.Output.Any(Function(line As String) line.StartsWith("git version ", StringComparison.OrdinalIgnoreCase)) Then
+        If Me.configuredPath.Length = 0 Then
+            Me.gitPath = FindGit()
+        Else
+            If Not Path.IsPathRooted(Me.configuredPath) OrElse Not File.Exists(Me.configuredPath) OrElse
+               Not String.Equals(Path.GetFileName(Me.configuredPath), If(Path.DirectorySeparatorChar = "\"c, "git.exe", "git"), StringComparison.OrdinalIgnoreCase) Then
+                Throw New FileNotFoundException("Choose a valid absolute path to the Git executable.")
+            End If
+            Dim absolutePath As String = Path.GetFullPath(Me.configuredPath)
+            If Not String.Equals(Me.configuredPath, absolutePath, StringComparison.OrdinalIgnoreCase) Then Throw New ArgumentException("Choose a fully qualified Git executable path.", NameOf(Me.configuredPath))
+            Me.gitPath = absolutePath
+        End If
+        Dim result As CommandResult = Await Me.RunAsync("--version", Sub(transfer As GitTransfer) Return, cancellation).ConfigureAwait(False)
+        If result.ExitCode <> 0 OrElse Not Array.Exists(result.Output, Function(line As String) line.StartsWith("git version ", StringComparison.OrdinalIgnoreCase)) Then
             Throw New InvalidOperationException("Git could not be started correctly. Verify your Git for Windows installation.")
         End If
     End Function
 
+    ''' <summary>
+    ''' Clones the requested repository into the supplied staging directory using the configured mode.
+    ''' </summary>
+    ''' <param name="repositoryUri">
+    ''' The expected repository URI.
+    ''' </param>
+    ''' <param name="target">
+    ''' The local staging or working-copy directory, as appropriate.
+    ''' </param>
+    ''' <param name="report">
+    ''' The callback that receives progress or diagnostic updates.
+    ''' </param>
+    ''' <param name="cancellation">
+    ''' The cancellation token for the operation.
+    ''' </param>
+    ''' <returns>
+    ''' A task representing completion of the clone operation.
+    ''' </returns>
+    '''
+    ''' <exception cref="ArgumentNullException"></exception>
+    ''' <exception cref="InvalidOperationException"></exception>
+    ''' <exception cref="GitCommandException"></exception>
     Public Async Function CloneAsync(repositoryUri As Uri, target As String, report As Action(Of GitTransfer), cancellation As CancellationToken) As Task Implements IGitClient.CloneAsync
+#If NETCOREAPP Then
+        ArgumentNullException.ThrowIfNull(repositoryUri)
+        ArgumentNullException.ThrowIfNull(target)
+        ArgumentNullException.ThrowIfNull(report)
+#Else
         If repositoryUri Is Nothing Then Throw New ArgumentNullException(NameOf(repositoryUri))
         If target Is Nothing Then Throw New ArgumentNullException(NameOf(target))
         If report Is Nothing Then Throw New ArgumentNullException(NameOf(report))
-        If gitPath Is Nothing Then Throw New InvalidOperationException("Verify Git before cloning a repository.")
+#End If
+        If Me.gitPath Is Nothing Then Throw New InvalidOperationException("Verify Git before cloning a repository.")
 
-        Dim arguments As String = $"-c color.ui=false -c http.lowSpeedLimit=1 -c http.lowSpeedTime=60 clone --progress -- {QuoteArgument(repositoryUri.AbsoluteUri)} {QuoteArgument(target)}"
-        Dim result As CommandResult = Await RunAsync(arguments, report, cancellation).ConfigureAwait(False)
+        Dim arguments As String = $"-c color.ui=false -c http.lowSpeedLimit=1 -c http.lowSpeedTime=60 clone --progress {ModeArguments(Me.mode, Me.depth)}-- {QuoteArgument(repositoryUri.AbsoluteUri)} {QuoteArgument(target)}"
+        Dim result As CommandResult = Await Me.RunAsync(arguments, report, cancellation).ConfigureAwait(False)
         If result.ExitCode <> 0 Then
-            Dim details As String = If(result.Output.Length = 0, "Git returned no details.", String.Join(" ", result.Output))
+            Dim details As String = If(result.Output.Length = 0, "Git returned no details.", String.Join(" "c, result.Output))
             Throw New GitCommandException($"Git exit {result.ExitCode}: {details}", StalledNetwork.IsMatch(details))
         End If
     End Function
 
+    ''' <summary>
+    ''' Fetches or fast-forwards an existing working copy after verifying its identity and applicable preconditions.
+    ''' </summary>
+    ''' <param name="repositoryUri">
+    ''' The expected repository URI.
+    ''' </param>
+    ''' <param name="target">
+    ''' The local staging or working-copy directory, as appropriate.
+    ''' </param>
+    ''' <param name="policy">
+    ''' The explicitly requested existing-repository policy.
+    ''' </param>
+    ''' <param name="report">
+    ''' The callback that receives progress or diagnostic updates.
+    ''' </param>
+    ''' <param name="cancellation">
+    ''' The cancellation token for the operation.
+    ''' </param>
+    ''' <returns>
+    ''' A task representing the requested update operation.
+    ''' </returns>
+    '''
+    ''' <exception cref="ArgumentNullException">
+    ''' A required URI, target or progress callback is Nothing.
+    ''' </exception>
+    ''' <exception cref="ArgumentOutOfRangeException">
+    ''' The requested update policy is unsupported.
+    ''' </exception>
+    ''' <exception cref="InvalidOperationException">
+    ''' Git has not been verified.
+    ''' </exception>
+    ''' <exception cref="IOException">
+    ''' The repository identity, state or command result cannot be verified safely.
+    ''' </exception>
+    Public Async Function UpdateAsync(repositoryUri As Uri, target As String, policy As ExistingRepositoryPolicy,
+                                      report As Action(Of GitTransfer), cancellation As CancellationToken) As Task Implements IExistingRepositoryGitClient.UpdateAsync
+#If NETCOREAPP Then
+        ArgumentNullException.ThrowIfNull(repositoryUri)
+        ArgumentNullException.ThrowIfNull(target)
+        ArgumentNullException.ThrowIfNull(report)
+#Else
+        If repositoryUri Is Nothing Then Throw New ArgumentNullException(NameOf(repositoryUri))
+        If target Is Nothing Then Throw New ArgumentNullException(NameOf(target))
+        If report Is Nothing Then Throw New ArgumentNullException(NameOf(report))
+#End If
+        If Me.gitPath Is Nothing Then Throw New InvalidOperationException("Verify Git before updating a repository.")
+        If policy <> ExistingRepositoryPolicy.Fetch AndAlso policy <> ExistingRepositoryPolicy.FastForward Then Throw New ArgumentOutOfRangeException(NameOf(policy))
+        Dim metadata As String = Path.Combine(target, ".git")
+        If Not Directory.Exists(metadata) OrElse (File.GetAttributes(target) And FileAttributes.ReparsePoint) <> 0 OrElse
+            (File.GetAttributes(metadata) And FileAttributes.ReparsePoint) <> 0 Then Throw New IOException("Not an ordinary Git working copy.")
+        Dim prefix As String = $"-C {QuoteArgument(target)} -c color.ui=false -c http.lowSpeedLimit=1 -c http.lowSpeedTime=60 "
+        Dim root As String = Await Me.ReadSingleAsync($"{prefix}rev-parse --show-toplevel", cancellation).ConfigureAwait(False)
+        If Not String.Equals(Path.GetFullPath(root), Path.GetFullPath(target), StringComparison.OrdinalIgnoreCase) Then Throw New IOException("Unexpected Git working tree root.")
+        Dim gitDirectory As String = Await Me.ReadSingleAsync($"{prefix}rev-parse --absolute-git-dir", cancellation).ConfigureAwait(False)
+        If Not String.Equals(Path.GetFullPath(gitDirectory), Path.GetFullPath(metadata), StringComparison.OrdinalIgnoreCase) Then Throw New IOException("Unexpected Git metadata directory.")
+        Dim remote As String = Await Me.ReadSingleAsync($"{prefix}remote get-url origin", cancellation).ConfigureAwait(False)
+        If Not String.Equals(remote, repositoryUri.AbsoluteUri, StringComparison.OrdinalIgnoreCase) AndAlso
+           Not String.Equals($"{remote.TrimEnd("/"c)}.git", repositoryUri.AbsoluteUri, StringComparison.OrdinalIgnoreCase) Then
+            Throw New IOException("The origin URL does not match the selected public repository.")
+        End If
+        If policy = ExistingRepositoryPolicy.Fetch Then
+            Await Me.CheckedCommandAsync($"{prefix}fetch --progress --no-recurse-submodules --no-tags --no-prune --refmap= origin +refs/heads/*:refs/remotes/origin/*", report, cancellation).ConfigureAwait(False)
+            Return
+        End If
+        Dim branch As String = Await Me.ReadSingleAsync($"{prefix}symbolic-ref --quiet --short HEAD", cancellation).ConfigureAwait(False)
+        Dim upstream As String = Await Me.ReadSingleAsync($"{prefix}rev-parse --symbolic-full-name @{{upstream}}", cancellation).ConfigureAwait(False)
+        If Not String.Equals(upstream, $"refs/remotes/origin/{branch}", StringComparison.Ordinal) Then Throw New IOException("The current branch must track the corresponding origin branch.")
+        EnsureNoOperation(metadata)
+        Await Me.EnsureCleanAsync(prefix, cancellation).ConfigureAwait(False)
+        Dim refspec As String = $"+refs/heads/{branch}:{upstream}"
+        Await Me.CheckedCommandAsync($"{prefix}fetch --progress --no-recurse-submodules --no-tags --no-prune --refmap= origin {QuoteArgument(refspec)}", report, cancellation).ConfigureAwait(False)
+        Await Me.EnsureCleanAsync(prefix, cancellation).ConfigureAwait(False)
+        EnsureNoOperation(metadata)
+        Dim currentBranch As String = Await Me.ReadSingleAsync($"{prefix}symbolic-ref --quiet --short HEAD", cancellation).ConfigureAwait(False)
+        Dim currentUpstream As String = Await Me.ReadSingleAsync($"{prefix}rev-parse --symbolic-full-name @{{upstream}}", cancellation).ConfigureAwait(False)
+        If Not String.Equals(currentBranch, branch, StringComparison.Ordinal) OrElse Not String.Equals(currentUpstream, upstream, StringComparison.Ordinal) Then Throw New IOException("The checked-out branch or upstream changed during the fetch.")
+        ' A nonzero ancestor check rejects divergence and local-only commits.
+        Await Me.CheckedCommandAsync($"{prefix}merge-base --is-ancestor HEAD {QuoteArgument(upstream)}", Sub(transfer As GitTransfer) Return, cancellation).ConfigureAwait(False)
+        Await Me.CheckedCommandAsync($"{prefix}-c merge.autostash=false -c submodule.recurse=false merge --ff-only --no-edit --no-overwrite-ignore {QuoteArgument(upstream)}", report, cancellation).ConfigureAwait(False)
+    End Function
+
+    ''' <summary>
+    ''' Rejects working copies with an in-progress Git operation or index lock.
+    ''' </summary>
+    ''' <param name="metadata">
+    ''' The validated Git metadata directory.
+    ''' </param>
+    '''
+    ''' <exception cref="IOException">
+    ''' A conflicting Git operation or index lock exists.
+    ''' </exception>
+    Private Shared Sub EnsureNoOperation(metadata As String)
+        For Each name As String In {"MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "rebase-merge", "rebase-apply", "sequencer", "BISECT_LOG", "index.lock"}
+            Dim operationPath As String = Path.Combine(metadata, name)
+            If File.Exists(operationPath) OrElse Directory.Exists(operationPath) Then Throw New IOException("A Git operation is already in progress.")
+        Next
+    End Sub
+
+    ''' <summary>
+    ''' Checks that the working copy has no reported tracked, untracked or submodule changes.
+    ''' </summary>
+    ''' <param name="prefix">
+    ''' The Git command prefix identifying the existing working tree.
+    ''' </param>
+    ''' <param name="cancellation">
+    ''' The cancellation token for the operation.
+    ''' </param>
+    ''' <returns>
+    ''' A task representing working-copy validation.
+    ''' </returns>
+    '''
+    ''' <exception cref="IOException">
+    ''' The working copy is dirty or cannot be verified.
+    ''' </exception>
+    Private Async Function EnsureCleanAsync(prefix As String, cancellation As CancellationToken) As Task
+        Dim result As CommandResult = Await Me.RunAsync($"{prefix}status --porcelain --untracked-files=all --ignore-submodules=none", Sub(transfer As GitTransfer) Return, cancellation).ConfigureAwait(False)
+        If result.ExitCode <> 0 OrElse result.Output.Length <> 0 Then Throw New IOException("The working copy is not clean. Commit or stash local changes first.")
+    End Function
+
+    ''' <summary>
+    ''' Runs a Git verification command and returns its single unambiguous output line.
+    ''' </summary>
+    ''' <param name="arguments">
+    ''' The safely quoted arguments supplied to Git.
+    ''' </param>
+    ''' <param name="cancellation">
+    ''' The cancellation token for the operation.
+    ''' </param>
+    ''' <returns>
+    ''' A task whose result is the single verification output line.
+    ''' </returns>
+    '''
+    ''' <exception cref="IOException">
+    ''' The verification command did not produce exactly one successful output line.
+    ''' </exception>
+    Private Async Function ReadSingleAsync(arguments As String, cancellation As CancellationToken) As Task(Of String)
+        Dim result As CommandResult = Await Me.RunAsync(arguments, Sub(transfer As GitTransfer) Return, cancellation).ConfigureAwait(False)
+        If result.ExitCode <> 0 OrElse result.Output.Length <> 1 Then Throw New IOException("Could not verify the local repository configuration.")
+        Return result.Output(0)
+    End Function
+
+    ''' <summary>
+    ''' Runs a Git command and reports nonzero exit codes as nonretryable command failures.
+    ''' </summary>
+    ''' <param name="arguments">
+    ''' The safely quoted arguments supplied to Git.
+    ''' </param>
+    ''' <param name="report">
+    ''' The callback that receives progress or diagnostic updates.
+    ''' </param>
+    ''' <param name="cancellation">
+    ''' The cancellation token for the operation.
+    ''' </param>
+    ''' <returns>
+    ''' A task representing successful command completion.
+    ''' </returns>
+    '''
+    ''' <exception cref="GitCommandException">
+    ''' Git returned a nonzero exit code.
+    ''' </exception>
+    Private Async Function CheckedCommandAsync(arguments As String, report As Action(Of GitTransfer), cancellation As CancellationToken) As Task
+        Dim result As CommandResult = Await Me.RunAsync(arguments, report, cancellation).ConfigureAwait(False)
+        If result.ExitCode <> 0 Then Throw New GitCommandException($"Git exit {result.ExitCode}: {String.Join(" "c, result.Output)}", False)
+    End Function
+
+    ''' <summary>
+    ''' Starts Git with redirected streams and sanitized repository-selection environment variables, then awaits completion or cancellation.
+    ''' </summary>
+    ''' <param name="arguments">
+    ''' The safely quoted arguments supplied to Git.
+    ''' </param>
+    ''' <param name="report">
+    ''' The callback that receives progress or diagnostic updates.
+    ''' </param>
+    ''' <param name="cancellation">
+    ''' The cancellation token for the operation.
+    ''' </param>
+    ''' <returns>
+    ''' A task representing completion of the operation and its result.
+    ''' </returns>
+    '''
+    ''' <exception cref="InvalidOperationException"></exception>
+    ''' <exception cref="IOException"></exception>
     Private Async Function RunAsync(arguments As String, report As Action(Of GitTransfer), cancellation As CancellationToken) As Task(Of CommandResult)
         cancellation.ThrowIfCancellationRequested()
-        Dim start As New ProcessStartInfo(gitPath, arguments) With {
+        Dim start As New ProcessStartInfo(Me.gitPath, arguments) With {
             .UseShellExecute = False, .RedirectStandardOutput = True, .RedirectStandardError = True,
             .RedirectStandardInput = True, .CreateNoWindow = True
         }
@@ -54,6 +369,9 @@ Public NotInheritable Class GitClient
         start.EnvironmentVariables("LANG") = "C"
         start.EnvironmentVariables("LC_ALL") = "C"
         start.EnvironmentVariables.Remove("GITHUB_TOKEN")
+        For Each name As String In {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE", "GIT_PREFIX"}
+            start.EnvironmentVariables.Remove(name)
+        Next
 
         Using process As New Process With {.StartInfo = start, .EnableRaisingEvents = True}
             Dim exited As New TaskCompletionSource(Of Boolean)(TaskCreationOptions.RunContinuationsAsynchronously)
@@ -61,7 +379,7 @@ Public NotInheritable Class GitClient
             Try
                 If Not process.Start() Then Throw New InvalidOperationException("Git could not be started.")
             Catch ex As Win32Exception
-                Throw New IOException($"Could not launch Git at '{gitPath}': {ex.Message}", ex)
+                Throw New IOException($"Could not launch Git at '{Me.gitPath}': {ex.Message}", ex)
             End Try
             Dim job As SafeFileHandle = Nothing
 #If NETFRAMEWORK Then
@@ -98,7 +416,7 @@ Public NotInheritable Class GitClient
 
         Await finished.ConfigureAwait(False)
         cancellation.ThrowIfCancellationRequested()
-        Return New CommandResult(process.ExitCode, output.Result.Concat(errors.Result).ToArray())
+        Return New CommandResult(process.ExitCode, output.GetAwaiter().GetResult().Concat(errors.GetAwaiter().GetResult()).ToArray())
     End Function
 
     Private Shared Async Function ReadOutputAsync(reader As StreamReader, report As Action(Of GitTransfer)) As Task(Of String())
@@ -169,7 +487,11 @@ Public NotInheritable Class GitClient
     End Function
 
     Friend Shared Function QuoteArgument(value As String) As String
+#If NETCOREAPP Then
+        ArgumentNullException.ThrowIfNull(value)
+#Else
         If value Is Nothing Then Throw New ArgumentNullException(NameOf(value))
+#End If
         Dim result As New StringBuilder()
         Dim backslash As Char = ChrW(92)
         result.Append(""""c)

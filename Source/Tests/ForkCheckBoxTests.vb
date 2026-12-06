@@ -7,6 +7,17 @@ Imports System.Reflection
 Imports GitHub_Repo_Cloner.Tests.UI
 
 Public NotInheritable Class ForkCheckBoxTests
+
+#Region " Constructors "
+
+    ''' <summary>
+    ''' Initializes a new instance of the <see cref="ForkCheckBoxTests"/> class.
+    ''' </summary>
+    Public Sub New()
+    End Sub
+
+#End Region
+
     <Theory>
     <InlineData(False, True)>
     <InlineData(True, True)>

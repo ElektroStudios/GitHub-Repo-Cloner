@@ -20,13 +20,13 @@ Friend NotInheritable Class TokenStore
     End Sub
 
     Friend Function HasSaved() As Boolean
-        Using key As RegistryKey = Registry.CurrentUser.OpenSubKey(keyPath)
+        Using key As RegistryKey = Registry.CurrentUser.OpenSubKey(Me.keyPath)
             Return key IsNot Nothing AndAlso Array.IndexOf(key.GetValueNames(), ValueName) >= 0
         End Using
     End Function
 
     Friend Function ReadSaved() As String
-        Using key As RegistryKey = Registry.CurrentUser.OpenSubKey(KeyPath)
+        Using key As RegistryKey = Registry.CurrentUser.OpenSubKey(Me.KeyPath)
             If key Is Nothing Then Return Nothing
             Dim value As Object = key.GetValue(ValueName, Nothing, RegistryValueOptions.DoNotExpandEnvironmentNames)
             If value Is Nothing Then Return Nothing
@@ -52,7 +52,7 @@ Friend NotInheritable Class TokenStore
         Dim plain As Byte() = Encoding.UTF8.GetBytes(token)
         Try
             Dim cipher As Byte() = ProtectedData.Protect(plain, Nothing, DataProtectionScope.CurrentUser)
-            Using key As RegistryKey = Registry.CurrentUser.CreateSubKey(KeyPath)
+            Using key As RegistryKey = Registry.CurrentUser.CreateSubKey(Me.KeyPath)
                 key.SetValue(ValueName, cipher, RegistryValueKind.Binary)
             End Using
         Finally
@@ -61,7 +61,7 @@ Friend NotInheritable Class TokenStore
     End Sub
 
     Friend Sub Remove()
-        Using key As RegistryKey = Registry.CurrentUser.OpenSubKey(KeyPath, writable:=True)
+        Using key As RegistryKey = Registry.CurrentUser.OpenSubKey(Me.KeyPath, writable:=True)
             If key IsNot Nothing Then key.DeleteValue(ValueName, throwOnMissingValue:=False)
         End Using
     End Sub

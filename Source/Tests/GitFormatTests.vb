@@ -6,6 +6,16 @@ Imports GitHub_Repo_Cloner.Core
 
 Public NotInheritable Class GitFormatTests
 
+#Region " Constructors "
+
+    ''' <summary>
+    ''' Initializes a new instance of the <see cref="GitFormatTests"/> class.
+    ''' </summary>
+    Public Sub New()
+    End Sub
+
+#End Region
+
     <Theory>
     <InlineData("Receiving objects:  52% (75/144), 14.50 MiB | 3.75 MiB/s", "Receiving objects", 52, "14.50 MiB", "3.75 MiB/s")>
     <InlineData("Receiving objects: 100% (7/7), 596 bytes, done.", "Receiving objects", 100, "596 bytes", "")>

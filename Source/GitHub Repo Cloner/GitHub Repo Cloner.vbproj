@@ -66,6 +66,7 @@
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Core" />
     <Reference Include="System.Net.Http" />
+    <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
     <Import Include="Microsoft.VisualBasic" />
@@ -86,7 +87,26 @@
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="Services\TokenStore.vb" />
-    <Compile Include="UI\TokenDialog.vb" />
+    <Compile Include="UI\TokenDialog.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Services\ConfigurationStore.vb" />
+    <Compile Include="UI\BatchOptionsDialog.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\BatchOptionsDialog.Designer.vb">
+      <DependentUpon>BatchOptionsDialog.vb</DependentUpon>
+    </Compile>
+    <Compile Include="UI\WindowsPresentation.vb" />
+    <Compile Include="UI\RepositoryListView.vb">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="UI\RepositoryDialog.vb">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\RepositoryDialog.Designer.vb">
+      <DependentUpon>RepositoryDialog.vb</DependentUpon>
+    </Compile>
     <Compile Include="UI\ForkCheckBox.vb">
       <SubType>Component</SubType>
     </Compile>

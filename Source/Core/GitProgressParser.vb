@@ -10,10 +10,10 @@ Friend NotInheritable Class GitProgressParser
 
     Private Shared ReadOnly ProgressLine As New Regex(
         "\A\s*(?:remote:\s*)?(?<phase>Receiving objects|Resolving deltas|Updating files|Checking out files|Enumerating objects|Counting objects|Compressing objects):\s*(?<percent>[0-9]{1,3})%",
-        RegexOptions.CultureInvariant)
+        RegexOptions.CultureInvariant, TimeSpan.FromSeconds(30))
     Private Shared ReadOnly TransferSize As New Regex(
         ",\s*(?<size>[0-9]+(?:\.[0-9]+)?\s*(?:bytes?|[KMGT]i?B))(?:\s*\|\s*(?<rate>[0-9]+(?:\.[0-9]+)?\s*(?:bytes?|[KMGT]i?B)/s))?",
-        RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)
+        RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant, TimeSpan.FromSeconds(30))
 
     Private Sub New()
     End Sub

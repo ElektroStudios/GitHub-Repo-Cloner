@@ -9,6 +9,17 @@ Imports System.Text
 #End If
 
 Public NotInheritable Class TokenTests
+
+#Region " Constructors "
+
+    ''' <summary>
+    ''' Initializes a new instance of the <see cref="TokenTests"/> class.
+    ''' </summary>
+    Public Sub New()
+    End Sub
+
+#End Region
+
     <Theory>
     <InlineData("")>
     <InlineData(" ")>

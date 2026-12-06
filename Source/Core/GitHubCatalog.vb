@@ -17,8 +17,8 @@ Imports System.Threading.Tasks
 Public NotInheritable Class GitHubCatalog
     Implements IRepositoryCatalog
 
-    Private Shared ReadOnly NextLink As New Regex(";\s*rel\s*=\s*""?next""?\s*(?:;|,|$)", RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)
-    Private Shared ReadOnly TokenPattern As New Regex("\A[A-Za-z0-9._~+/=-]+\z", RegexOptions.CultureInvariant)
+    Private Shared ReadOnly NextLink As New Regex(";\s*rel\s*=\s*""?next""?\s*(?:;|,|$)", RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant, TimeSpan.FromSeconds(30))
+    Private Shared ReadOnly TokenPattern As New Regex("\A[A-Za-z0-9._~+/=-]+\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(30))
     Private Shared ReadOnly MaximumWait As TimeSpan = TimeSpan.FromMinutes(2)
     Private ReadOnly client As HttpClient
     Private ReadOnly token As String
@@ -30,9 +30,15 @@ Public NotInheritable Class GitHubCatalog
     End Sub
 
     Friend Sub New(client As HttpClient, token As String, pause As Func(Of TimeSpan, CancellationToken, Task), clock As Func(Of DateTimeOffset))
+#If NETCOREAPP Then
+        ArgumentNullException.ThrowIfNull(client)
+        ArgumentNullException.ThrowIfNull(pause)
+        ArgumentNullException.ThrowIfNull(clock)
+#Else
         If client Is Nothing Then Throw New ArgumentNullException(NameOf(client))
         If pause Is Nothing Then Throw New ArgumentNullException(NameOf(pause))
         If clock Is Nothing Then Throw New ArgumentNullException(NameOf(clock))
+#End If
         Me.client = client
         Me.token = If(token, String.Empty)
         If Me.token.Length > 0 Then ValidateToken(Me.token)
@@ -46,9 +52,31 @@ Public NotInheritable Class GitHubCatalog
         End If
     End Sub
 
+    ''' <summary>
+    ''' Discovers public repositories and optional metadata through sequential paginated API requests.
+    ''' </summary>
+    ''' <param name="owner">
+    ''' The account name being processed.
+    ''' </param>
+    ''' <param name="report">
+    ''' The callback that receives progress or diagnostic updates.
+    ''' </param>
+    ''' <param name="cancellation">
+    ''' The cancellation token for the operation.
+    ''' </param>
+    ''' <returns>
+    ''' A task whose result is the read-only repository list.
+    ''' </returns>
+    '''
+    ''' <exception cref="ArgumentNullException"></exception>
+    ''' <exception cref="InvalidDataException"></exception>
     Public Async Function GetRepositoriesAsync(owner As String, report As Action(Of String), cancellation As CancellationToken) As Task(Of IReadOnlyList(Of Repository)) Implements IRepositoryCatalog.GetRepositoriesAsync
         owner = CloneOptions.NormalizeOwner(owner)
+#If NETCOREAPP Then
+        ArgumentNullException.ThrowIfNull(report)
+#Else
         If report Is Nothing Then Throw New ArgumentNullException(NameOf(report))
+#End If
 
         Dim repositories As New List(Of Repository)()
         Dim seen As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
@@ -57,7 +85,7 @@ Public NotInheritable Class GitHubCatalog
             cancellation.ThrowIfCancellationRequested()
             Dim uri As New Uri(FormattableString.Invariant($"https://api.github.com/users/{owner}/repos?type=owner&per_page=100&sort=full_name&page={page}"))
             report($"Reading GitHub page {page}…")
-            Using response As HttpResponseMessage = Await FetchAsync(uri, report, cancellation).ConfigureAwait(False)
+            Using response As HttpResponseMessage = Await Me.FetchAsync(uri, report, cancellation).ConfigureAwait(False)
                 Dim records As RepositoryRecord()
                 Using payload As Stream = Await response.Content.ReadAsStreamAsync().ConfigureAwait(False)
                     cancellation.ThrowIfCancellationRequested()
@@ -76,7 +104,7 @@ Public NotInheritable Class GitHubCatalog
                     End If
                     If seen.Add(item.Name) Then
                         newRecords += 1
-                        repositories.Add(New Repository(item.Name, item.Fork))
+                        repositories.Add(New Repository(item.Name, item.Fork, item.Archived, item.Description, item.Language, item.Size, item.Stars, item.PushedAt))
                     End If
                 Next
                 Dim links As IEnumerable(Of String) = Nothing
@@ -85,7 +113,7 @@ Public NotInheritable Class GitHubCatalog
                 End If
                 If newRecords = 0 Then Throw New InvalidDataException("GitHub pagination did not advance.")
             End Using
-            Await pause(TimeSpan.FromMilliseconds(500), cancellation).ConfigureAwait(False)
+            Await Me.pause(TimeSpan.FromMilliseconds(500), cancellation).ConfigureAwait(False)
         Next
 
         Throw New InvalidDataException("GitHub pagination exceeded the page limit.")
@@ -101,22 +129,29 @@ Public NotInheritable Class GitHubCatalog
                     request.Headers.UserAgent.ParseAdd("GitHubRepoCloner/1.0")
                     request.Headers.Accept.ParseAdd("application/vnd.github+json")
                     request.Headers.Add("X-GitHub-Api-Version", "2022-11-28")
-                    If token.Length > 0 Then request.Headers.Authorization = New AuthenticationHeaderValue("Bearer", token)
-                    Dim response As HttpResponseMessage = Await client.SendAsync(request, cancellation).ConfigureAwait(False)
+                    If Me.token.Length > 0 Then request.Headers.Authorization = New AuthenticationHeaderValue("Bearer", Me.token)
+                    Dim response As HttpResponseMessage = Await Me.client.SendAsync(request, cancellation).ConfigureAwait(False)
                     If response.IsSuccessStatusCode Then Return response
                     Using response
                         Dim status As Integer = CInt(response.StatusCode)
                         Dim remaining As String = Header(response, "X-RateLimit-Remaining")
+#If NETCOREAPP Then
+                        Dim throttled As Boolean = status = 429 OrElse
+                            (status = 403 AndAlso (remaining = "0" OrElse response.Headers.RetryAfter IsNot Nothing OrElse
+                            (response.Content IsNot Nothing AndAlso
+                            (Await response.Content.ReadAsStringAsync().ConfigureAwait(False)).Contains("rate limit", StringComparison.OrdinalIgnoreCase))))
+#Else
                         Dim throttled As Boolean = status = 429 OrElse
                             (status = 403 AndAlso (remaining = "0" OrElse response.Headers.RetryAfter IsNot Nothing OrElse
                             (response.Content IsNot Nothing AndAlso
                             (Await response.Content.ReadAsStringAsync().ConfigureAwait(False)).IndexOf("rate limit", StringComparison.OrdinalIgnoreCase) >= 0)))
+#End If
 
                         If throttled Then
-                            wait = RateLimitWait(response, remaining)
-                            problem = New IOException($"GitHub rate limit reached. Retry after {clock().Add(wait).ToLocalTime():g}.")
+                            wait = Me.RateLimitWait(response, remaining)
+                            problem = New IOException($"GitHub rate limit reached. Retry after {Me.clock().Add(wait).ToLocalTime():g}.")
                         ElseIf status = 408 OrElse status = 500 OrElse status = 502 OrElse status = 503 OrElse status = 504 Then
-                            wait = If(response.Headers.RetryAfter Is Nothing, wait, RetryAfter(response.Headers.RetryAfter))
+                            wait = If(response.Headers.RetryAfter Is Nothing, wait, Me.RetryAfter(response.Headers.RetryAfter))
                             problem = New IOException($"GitHub returned HTTP {status} ({response.ReasonPhrase}).")
                         Else
                             Throw New IOException(PermanentError(status, response.ReasonPhrase))
@@ -131,23 +166,22 @@ Public NotInheritable Class GitHubCatalog
 
             If attempt = 4 OrElse wait > MaximumWait Then Throw problem
             report($"{problem.Message} Retrying in {Math.Ceiling(wait.TotalSeconds)} s…")
-            Await pause(wait, cancellation).ConfigureAwait(False)
+            Await Me.pause(wait, cancellation).ConfigureAwait(False)
         Next
         Throw New InvalidOperationException("The API retry loop did not complete.")
     End Function
 
     Private Function RateLimitWait(response As HttpResponseMessage, remaining As String) As TimeSpan
-        If response.Headers.RetryAfter IsNot Nothing Then Return RetryAfter(response.Headers.RetryAfter)
+        If response.Headers.RetryAfter IsNot Nothing Then Return Me.RetryAfter(response.Headers.RetryAfter)
         Dim reset As Long
-        If remaining = "0" AndAlso Long.TryParse(Header(response, "X-RateLimit-Reset"), NumberStyles.None, CultureInfo.InvariantCulture, reset) AndAlso
-           reset <= 253402300798L Then
-            Return AtLeastOneSecond(DateTimeOffset.FromUnixTimeSeconds(reset).AddSeconds(1) - clock())
-        End If
-        Return TimeSpan.FromMinutes(1)
+        Return If(remaining = "0" AndAlso Long.TryParse(Header(response, "X-RateLimit-Reset"), NumberStyles.None, CultureInfo.InvariantCulture, reset) AndAlso
+           reset <= 253402300798L,
+            AtLeastOneSecond(DateTimeOffset.FromUnixTimeSeconds(reset).AddSeconds(1) - Me.clock()),
+            TimeSpan.FromMinutes(1))
     End Function
 
     Private Function RetryAfter(header As RetryConditionHeaderValue) As TimeSpan
-        Return AtLeastOneSecond(If(header.Delta, header.Date.GetValueOrDefault() - clock()))
+        Return AtLeastOneSecond(If(header.Delta, header.Date.GetValueOrDefault() - Me.clock()))
     End Function
 
     Private Shared Function AtLeastOneSecond(value As TimeSpan) As TimeSpan
@@ -174,5 +208,70 @@ Public NotInheritable Class GitHubCatalog
         Public Property Name As String
         <DataMember(Name:="fork", IsRequired:=True)>
         Public Property Fork As Boolean
+
+        ''' <summary>
+        ''' The archived flag in the GitHub JSON record.
+        ''' </summary>
+        ''' <value>
+        ''' The archived flag in the GitHub JSON record.
+        ''' </value>
+        <DataMember(Name:="archived")>
+        Public Property Archived As Boolean
+
+        ''' <summary>
+        ''' The optional description in the GitHub JSON record.
+        ''' </summary>
+        ''' <value>
+        ''' The optional description in the GitHub JSON record.
+        ''' </value>
+        <DataMember(Name:="description")>
+        Public Property Description As String
+
+        ''' <summary>
+        ''' The optional primary language in the GitHub JSON record.
+        ''' </summary>
+        ''' <value>
+        ''' The optional primary language in the GitHub JSON record.
+        ''' </value>
+        <DataMember(Name:="language")>
+        Public Property Language As String
+
+        ''' <summary>
+        ''' The published repository size in KiB.
+        ''' </summary>
+        ''' <value>
+        ''' The published repository size in KiB.
+        ''' </value>
+        <DataMember(Name:="size")>
+        Public Property Size As Long
+
+        ''' <summary>
+        ''' The stargazer count in the GitHub JSON record.
+        ''' </summary>
+        ''' <value>
+        ''' The stargazer count in the GitHub JSON record.
+        ''' </value>
+        <DataMember(Name:="stargazers_count")>
+        Public Property Stars As Integer
+
+        ''' <summary>
+        ''' The optional last-push timestamp in the GitHub JSON record.
+        ''' </summary>
+        ''' <value>
+        ''' The optional last-push timestamp in the GitHub JSON record.
+        ''' </value>
+        <DataMember(Name:="pushed_at")>
+        Public Property PushedAt As String
+
+#Region " Constructors "
+
+        ''' <summary>
+        ''' Initializes a new instance of the <see cref="RepositoryRecord"/> class.
+        ''' </summary>
+        Public Sub New()
+        End Sub
+
+#End Region
+
     End Class
 End Class

@@ -79,17 +79,25 @@ Keeping a local copy of your GitHub projects can mean tracking down dozens of cl
 
 ## 🤖 Features
 
-- Clone public repositories owned by the account in a single batch, with an **Include forks** option (off by default).
+- Clone public repositories owned by the account in a single batch, with all public repositories selected by default, including forks and archived repositories. Both categories can be excluded in the repository browser.
 - Choose the destination folder and an optional delay between downloads.
 - Track total, processed, and failed repositories, along with the current Git phase and transfer statistics.
-- Skip existing destinations so you can repeat a batch without replacing local copies.
+- Browse repositories before cloning, filter by name, description or language, and select individual entries. Inspect metadata and whether a destination already exists.
+- Select Full, Shallow (configurable history depth) or Partial clone mode. Partial clones can fetch additional objects during checkout or later use.
+- Skip existing destinations by default, or explicitly fetch or fast-forward a verified working copy. Updates never force-reset, clean or delete repository directories; fast-forwards apply upstream tracked-file changes and removals.
+- Inspect individual batch results, retry failed entries without rediscovering the account, and open the selected GitHub page or local folder.
+- Save named profiles, remember the last configuration, select a trusted custom Git executable, and opt into Windows completion notifications.
+- Export the activity log as UTF-8 text and view elapsed time and approximate Git-reported transfer totals and average rate.
 - Monitor every operation in real time with a built-in activity log.
 
 ## ⚠️ Limitations
 
 - The app works with public repositories.
 - Repositories are cloned one at a time. GitHub API limits can interrupt discovery and the activity log reports when you can retry.
-- Received size and speed are shown when Git reports them. The final transfer size may be unavailable beforehand.
+- Repository size in the selector is GitHub's published size in KiB, not predicted network traffic or working-tree size. Aggregate transfer statistics only include progress sizes reported by Git; they are not exact network accounting.
+- Optional updates require an ordinary existing working copy with an HTTPS origin matching the selected repository. Fast-forward updates require a clean working tree, an attached branch tracking the corresponding origin branch, no in-progress Git operation and no divergent/local-only commits. Do not edit the same working copy concurrently. Fetch-only changes remote-tracking references, not working files.
+- Profiles and remembered settings are local to the current Windows user, separate from the encrypted API token. Disabling **Remember last configuration** removes the saved last configuration, not named profiles.
+- Retry and result history are retained for the last batch in the current session. A canceled operation is not counted as a failure.
 
 <details>
 <summary>Optional advanced setup for GitHub request limits</summary>
@@ -112,7 +120,9 @@ If you previously configured the Windows environment variable `GITHUB_TOKEN`, th
 1. Download the ZIP from [Releases](https://github.com/ElektroStudios/GitHub-Repo-Cloner/releases) and extract it.
 2. Open `Windows/GitHub Repo Cloner.exe`. Keep all supplied DLLs and the configuration file alongside the executable.
 3. Enter the account name, choose the destination, and set the delay. Use `0` seconds to remove the pause.
-4. Select **Start cloning**. Select **Cancel** to stop an active batch.
+4. Select **Browse repositories…** if you want to change the selection, exclude forks or archived repositories, or inspect repository details. All included repositories are selected initially; use **Confirm selection** to apply your changes. The search field only filters the displayed list.
+5. Optionally select **Options…** to configure clone mode, existing-repository handling and other preferences. Select **Start cloning** to clone the current selection. Opening the browser is not required.
+6. Select **Cancel** to stop an active batch. When it finishes, use **Results…**, **Retry failed** or **Export log…** as needed.
 
 ### Build and test
 

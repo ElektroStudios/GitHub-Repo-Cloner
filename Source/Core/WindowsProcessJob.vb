@@ -27,7 +27,7 @@ Friend NotInheritable Class WindowsProcessJob
         configuration.Basic.LimitFlags = KillOnJobClose
         Dim attached As Boolean = False
         Try
-            If SetInformationJobObject(job, ExtendedLimitInformation, configuration, CUInt(Marshal.SizeOf(GetType(ExtendedLimits)))) AndAlso
+            If SetInformationJobObject(job, ExtendedLimitInformation, configuration, CUInt(Marshal.SizeOf(Of ExtendedLimits)())) AndAlso
                Not process.HasExited Then
                 attached = AssignProcessToJobObject(job, process.Handle)
             End If

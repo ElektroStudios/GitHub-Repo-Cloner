@@ -28,8 +28,14 @@ Namespace UI
         End Sub
 
         ''' <summary>Copies a glyph into an owned bitmap and preserves its alpha channel.</summary>
+        '''
+        ''' <exception cref="ArgumentNullException"></exception>
         Public Sub SetIcon(image As Image)
+#If NETCOREAPP Then
+            ArgumentNullException.ThrowIfNull(image)
+#Else
             If image Is Nothing Then Throw New ArgumentNullException(NameOf(image))
+#End If
 
             Dim bitmap As New Bitmap(image.Width, image.Height, PixelFormat.Format32bppPArgb)
             Try
