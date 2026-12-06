@@ -77,9 +77,9 @@ Keeping a local copy of your GitHub projects can mean tracking down dozens of cl
 </p>
 
 <p align="center">
-  <img src="/Images/screenshot3.png" width="98%" alt="Screenshot 1" />
+  <img src="/Images/screenshot3.png" width="96%" alt="Screenshot 1" />
   <br><br>
-  <img src="/Images/screenshot4.png" width="65%" alt="Screenshot 2" />
+  <img src="/Images/screenshot4.png" width="50%" alt="Screenshot 2" />
 </p>
 
 ## 🤖 Features
