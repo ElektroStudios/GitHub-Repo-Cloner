@@ -195,9 +195,15 @@ Friend NotInheritable Class BatchOptionsDialog
         End Select
     End Sub
 
-    ''' <summary>Explains the selected policy for existing local repositories.</summary>
-    ''' <param name="sender">The policy selector.</param>
-    ''' <param name="e">The event data.</param>
+    ''' <summary>
+    ''' Explains the selected policy for existing local repositories.
+    ''' </summary>
+    ''' <param name="sender">
+    ''' The policy selector.
+    ''' </param>
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
     Private Sub ExistingInput_SelectedIndexChanged(sender As Object, e As EventArgs) Handles ExistingInput.SelectedIndexChanged
         Select Case Me.ExistingInput.SelectedIndex
             Case CInt(ExistingRepositoryPolicy.Skip)
@@ -209,8 +215,12 @@ Friend NotInheritable Class BatchOptionsDialog
         End Select
     End Sub
 
-    ''' <summary>Applies the shared dark nonclient appearance.</summary>
-    ''' <param name="e">The event data.</param>
+    ''' <summary>
+    ''' Applies the shared dark nonclient appearance.
+    ''' </summary>
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
     Protected Overrides Sub OnHandleCreated(e As EventArgs)
         MyBase.OnHandleCreated(e)
         WindowsPresentation.ApplyDarkTitleBar(Me.Handle)

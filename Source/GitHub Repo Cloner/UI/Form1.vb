@@ -10,23 +10,84 @@ Imports System.Threading
 Imports GitHub_Repo_Cloner.Core
 Imports GitHub_Repo_Cloner.UI
 
-''' <summary>The batch clone controls and the live activity dashboard.</summary>
+''' <summary>
+''' The batch clone controls and the live activity dashboard.
+''' </summary>
 Public Class Form1
 
+    ''' <summary>
+    ''' The foreground color used for ordinary status messages.
+    ''' </summary>
     Private Shared ReadOnly DefaultStatus As Color = Color.FromArgb(139, 148, 158)
+
+    ''' <summary>
+    ''' The foreground color used for successful batch completion.
+    ''' </summary>
     Private Shared ReadOnly SuccessStatus As Color = Color.FromArgb(63, 185, 80)
+
+    ''' <summary>
+    ''' The foreground color used for warnings and cancellation.
+    ''' </summary>
     Private Shared ReadOnly WarningStatus As Color = Color.FromArgb(210, 153, 34)
+
+    ''' <summary>
+    ''' The foreground color used for errors.
+    ''' </summary>
     Private Shared ReadOnly FailureStatus As Color = Color.FromArgb(248, 81, 73)
+
+    ''' <summary>
+    ''' The URL of the application's GitHub project.
+    ''' </summary>
     Private Const RepositoryUrl As String = "https://github.com/ElektroStudios/GitHub-Repo-Cloner"
+
+    ''' <summary>
+    ''' The cancellation source owned by the active batch, or Nothing while idle.
+    ''' </summary>
     Private activeCancellation As CancellationTokenSource
+
+    ''' <summary>
+    ''' The progress buffer associated with the active batch, or Nothing while idle.
+    ''' </summary>
     Private progress As ProgressBuffer
+
+    ''' <summary>
+    ''' The task representing the current batch, or Nothing while idle.
+    ''' </summary>
     Private activeRun As Task
+
+    ''' <summary>
+    ''' Indicates whether a cancellation confirmation is already being displayed.
+    ''' </summary>
     Private stopPromptOpen As Boolean
+
+    ''' <summary>
+    ''' Indicates whether the main window should close after the active batch finishes cleanup.
+    ''' </summary>
     Private closeRequested As Boolean
+
+    ''' <summary>
+    ''' The current repository name tracked by the progress display.
+    ''' </summary>
     Private repository As String
+
+    ''' <summary>
+    ''' The current Git phase tracked by the progress display.
+    ''' </summary>
     Private phase As String
+
+    ''' <summary>
+    ''' The latest reported percentage of the current Git phase.
+    ''' </summary>
     Private percent As Integer
+
+    ''' <summary>
+    ''' The latest nonempty Git-reported transfer size for the current attempt.
+    ''' </summary>
     Private receivedSize As String
+
+    ''' <summary>
+    ''' The latest nonempty Git-reported transfer rate for the current attempt.
+    ''' </summary>
     Private rate As String
 
     ''' <summary>
@@ -72,8 +133,12 @@ Public Class Form1
     ''' <summary>
     ''' Draws a subtle border around the main dashboard sections using the existing button border color.
     ''' </summary>
-    ''' <param name="sender">The panel being painted.</param>
-    ''' <param name="e">The current paint event data.</param>
+    ''' <param name="sender">
+    ''' The panel being painted.
+    ''' </param>
+    ''' <param name="e">
+    ''' The current paint event data.
+    ''' </param>
     Private Sub DashboardPanel_Paint(sender As Object, e As PaintEventArgs) Handles OptionsPanel.Paint, ProgressPanel.Paint, ActivityPanel.Paint
         Dim panel As Panel = DirectCast(sender, Panel)
         Dim bounds As Rectangle = panel.ClientRectangle
@@ -85,8 +150,12 @@ Public Class Form1
     ''' <summary>
     ''' Invalidates dashboard section borders after their bounds change.
     ''' </summary>
-    ''' <param name="sender">The resized panel.</param>
-    ''' <param name="e">The event data.</param>
+    ''' <param name="sender">
+    ''' The resized panel.
+    ''' </param>
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
     Private Sub DashboardPanel_SizeChanged(sender As Object, e As EventArgs) Handles OptionsPanel.SizeChanged, ProgressPanel.SizeChanged, ActivityPanel.SizeChanged
         DirectCast(sender, Panel).Invalidate()
     End Sub
@@ -101,7 +170,9 @@ Public Class Form1
     ''' The event data.
     ''' </param>
     '''
-    ''' <exception cref="InvalidOperationException"></exception>
+    ''' <exception cref="InvalidOperationException">
+    ''' The embedded GitHub project icon cannot be found.
+    ''' </exception>
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         Me.Text = $"GitHub Repo Cloner {My.Application.Info.Version.ToString(3)}"
         ButtonGlyphs.Attach(Me.TokenButton, "Key")
@@ -143,22 +214,62 @@ Public Class Form1
         Me.UpdateSelectionSummary()
     End Sub
 
-    ''' <summary>Applies the dark title bar whenever the native window is created.</summary>
-    ''' <param name="e">The event data.</param>
+    ''' <summary>
+    ''' Applies the dark title bar whenever the native window is created.
+    ''' </summary>
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
     Protected Overrides Sub OnHandleCreated(e As EventArgs)
         MyBase.OnHandleCreated(e)
         WindowsPresentation.ApplyDarkTitleBar(Me.Handle)
     End Sub
 
+    ''' <summary>
+    ''' Sends a Unicode Windows message synchronously to a native window.
+    ''' </summary>
+    ''' <param name="window">
+    ''' The native window handle receiving the message.
+    ''' </param>
+    ''' <param name="message">
+    ''' The Windows message identifier.
+    ''' </param>
+    ''' <param name="wParam">
+    ''' The pointer-sized message-specific first parameter.
+    ''' </param>
+    ''' <param name="text">
+    ''' The Unicode string passed as the message-specific second parameter.
+    ''' </param>
+    ''' <returns>
+    ''' The native message result, whose meaning depends on the message identifier.
+    ''' </returns>
     <DllImport("user32.dll", CharSet:=CharSet.Unicode)>
     Private Shared Function SendMessage(window As IntPtr, message As Integer, wParam As IntPtr, text As String) As IntPtr
     End Function
 
+    ''' <summary>
+    ''' Sets the native cue banner when the username editor creates or recreates its window handle.
+    ''' </summary>
+    ''' <param name="sender">
+    ''' The object that raised the event.
+    ''' </param>
+    ''' <param name="e">
+    ''' The event data supplied by WinForms.
+    ''' </param>
     Private Sub OwnerInput_HandleCreated(sender As Object, e As EventArgs) Handles OwnerInput.HandleCreated
         Const SetCueBanner As Integer = &H1501
         SendMessage(Me.OwnerInput.Handle, SetCueBanner, New IntPtr(1), "@Username")
     End Sub
 
+    ''' <summary>
+    ''' Opens the application's GitHub project in the default browser and reports launch errors.
+    ''' </summary>
+    ''' <param name="sender">
+    ''' The object that raised the event.
+    ''' </param>
+    ''' <param name="e">
+    ''' The event data supplied by WinForms.
+    ''' </param>
     Private Sub RepositoryButton_Click(sender As Object, e As EventArgs) Handles RepositoryButton.Click
         Try
             Using browser As Process = Process.Start(New ProcessStartInfo(RepositoryUrl) With {.UseShellExecute = True})
@@ -168,12 +279,30 @@ Public Class Form1
         End Try
     End Sub
 
+    ''' <summary>
+    ''' Displays a folder picker and applies the selected destination if confirmed.
+    ''' </summary>
+    ''' <param name="sender">
+    ''' The object that raised the event.
+    ''' </param>
+    ''' <param name="e">
+    ''' The event data supplied by WinForms.
+    ''' </param>
     Private Sub BrowseButton_Click(sender As Object, e As EventArgs) Handles BrowseButton.Click
         Using picker As New Ookii.Dialogs.WinForms.VistaFolderBrowserDialog With {.UseDescriptionForTitle = True, .Description = "Choose the root folder for cloned repositories.", .SelectedPath = If(Directory.Exists(Me.DestinationInput.Text), Me.DestinationInput.Text, String.Empty)}
             If picker.ShowDialog(Me) = DialogResult.OK Then Me.DestinationInput.Text = picker.SelectedPath
         End Using
     End Sub
 
+    ''' <summary>
+    ''' Displays the API token editor as an owned modal dialog.
+    ''' </summary>
+    ''' <param name="sender">
+    ''' The object that raised the event.
+    ''' </param>
+    ''' <param name="e">
+    ''' The event data supplied by WinForms.
+    ''' </param>
     Private Sub TokenButton_Click(sender As Object, e As EventArgs) Handles TokenButton.Click
         Using editor As New TokenDialog()
             editor.Icon = Me.Icon
@@ -315,7 +444,9 @@ Public Class Form1
         End Try
     End Sub
 
-    ''' <summary>Displays the current selection and prevents cloning an empty selection.</summary>
+    ''' <summary>
+    ''' Displays the current selection and prevents cloning an empty selection.
+    ''' </summary>
     Private Sub UpdateSelectionSummary()
         If Me.selectedRepositories IsNot Nothing Then
             Me.SelectionSummary.Text = $"{Me.selectedRepositories.Count:N0} repositories selected for processing"
@@ -577,11 +708,29 @@ Public Class Form1
         End Try
     End Function
 
+    ''' <summary>
+    ''' Requests confirmation before canceling the active batch.
+    ''' </summary>
+    ''' <param name="sender">
+    ''' The object that raised the event.
+    ''' </param>
+    ''' <param name="e">
+    ''' The event data supplied by WinForms.
+    ''' </param>
     Private Sub CancelRunButton_Click(sender As Object, e As EventArgs) Handles CancelRunButton.Click
         If Me.activeCancellation Is Nothing OrElse Me.activeCancellation.IsCancellationRequested OrElse Me.stopPromptOpen Then Return
         If Me.ConfirmStop(False) Then Me.RequestCancellation()
     End Sub
 
+    ''' <summary>
+    ''' Defers window closure until the active batch has been canceled and cleaned up.
+    ''' </summary>
+    ''' <param name="sender">
+    ''' The object that raised the event.
+    ''' </param>
+    ''' <param name="e">
+    ''' The event data supplied by WinForms.
+    ''' </param>
     Private Async Sub Form1_FormClosing(sender As Object, e As FormClosingEventArgs) Handles MyBase.FormClosing
         Dim pending As Task = Me.activeRun
         If Me.stopPromptOpen Then
@@ -598,6 +747,15 @@ Public Class Form1
         Me.BeginInvoke(New Action(AddressOf Me.Close))
     End Sub
 
+    ''' <summary>
+    ''' Displays a warning asking whether to stop the active batch.
+    ''' </summary>
+    ''' <param name="exitAfterStop">
+    ''' Whether the confirmation also asks to exit after cleanup.
+    ''' </param>
+    ''' <returns>
+    ''' <see langword="True"/> if the user confirms the request; otherwise, <see langword="False"/>.
+    ''' </returns>
     Private Function ConfirmStop(exitAfterStop As Boolean) As Boolean
         Dim question As String = "Stop the current batch now?"
         If exitAfterStop Then
@@ -614,6 +772,9 @@ Public Class Form1
         End Try
     End Function
 
+    ''' <summary>
+    ''' Disables the cancellation command, updates the status, and signals the active cancellation source.
+    ''' </summary>
     Private Sub RequestCancellation()
         If Me.activeCancellation Is Nothing Then Return
         Me.CancelRunButton.Enabled = False
@@ -642,6 +803,15 @@ Public Class Form1
         Me.ExportLogButton.Enabled = Not running AndAlso Me.ActivityLog.TextLength > 0
     End Sub
 
+    ''' <summary>
+    ''' Updates the Start and Cancel button colors to reflect their enabled state.
+    ''' </summary>
+    ''' <param name="sender">
+    ''' The object that raised the event.
+    ''' </param>
+    ''' <param name="e">
+    ''' The event data supplied by WinForms.
+    ''' </param>
     Private Sub ActionButton_EnabledChanged(sender As Object, e As EventArgs) Handles StartButton.EnabledChanged, CancelRunButton.EnabledChanged
         Dim button As Button = DirectCast(sender, Button)
         If Not button.Enabled Then
@@ -750,6 +920,9 @@ Public Class Form1
         Return Me.progress.HasPending
     End Function
 
+    ''' <summary>
+    ''' Resets the batch counters, progress bar and current transfer display.
+    ''' </summary>
     Private Sub ClearProgress()
         Me.TotalCount.Text = "Total  —"
         Me.ClonedCount.Text = "Cloned  0"
@@ -760,6 +933,9 @@ Public Class Form1
         Me.ClearTransfer()
     End Sub
 
+    ''' <summary>
+    ''' Clears the current repository and transfer statistics from the progress display.
+    ''' </summary>
     Private Sub ClearTransfer()
         Me.repository = Nothing
         Me.phase = Nothing
@@ -771,11 +947,26 @@ Public Class Form1
         Me.TransferBar.UpdateProgress(0, 100)
     End Sub
 
+    ''' <summary>
+    ''' Appends a timestamped message to the activity log and scrolls to the caret.
+    ''' </summary>
+    ''' <param name="message">
+    ''' The activity message to append.
+    ''' </param>
     Private Sub AppendActivity(message As String)
         Me.ActivityLog.AppendText($"{Date.Now:HH:mm:ss}  {message}{Environment.NewLine}")
         Me.ActivityLog.ScrollToCaret()
     End Sub
 
+    ''' <summary>
+    ''' Updates the main status label with a message and its foreground color.
+    ''' </summary>
+    ''' <param name="message">
+    ''' The text displayed in the status label.
+    ''' </param>
+    ''' <param name="color">
+    ''' The foreground color of the status message.
+    ''' </param>
     Private Sub SetStatus(message As String, color As Color)
         Me.StatusLabel.Text = message
         Me.StatusLabel.ForeColor = color

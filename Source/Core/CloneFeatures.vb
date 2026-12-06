@@ -125,7 +125,9 @@ Public NotInheritable Class RepositoryResult
     ''' The diagnostic or status message.
     ''' </param>
     '''
-    ''' <exception cref="ComponentModel.InvalidEnumArgumentException"></exception>
+    ''' <exception cref="ComponentModel.InvalidEnumArgumentException">
+    ''' The supplied repository outcome is not a defined enum value.
+    ''' </exception>
     Public Sub New(repository As Repository, outcome As RepositoryOutcome, message As String)
         If Not [Enum].IsDefined(GetType(RepositoryOutcome), outcome) Then
             Throw New ComponentModel.InvalidEnumArgumentException(NameOf(outcome), outcome, GetType(RepositoryOutcome))

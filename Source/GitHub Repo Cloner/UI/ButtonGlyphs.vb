@@ -30,12 +30,22 @@ Namespace UI
         ''' <summary>
         ''' Assigns a glyph to a text button and manages the image for the lifetime of that button.
         ''' </summary>
-        ''' <param name="button">The button to decorate, once during initialization.</param>
-        ''' <param name="glyphName">The name of an embedded button glyph, without its file extension.</param>
+        ''' <param name="button">
+        ''' The button to decorate, once during initialization.
+        ''' </param>
+        ''' <param name="glyphName">
+        ''' The name of an embedded button glyph, without its file extension.
+        ''' </param>
         '''
-        ''' <exception cref="ArgumentNullException">The button is Nothing.</exception>
-        ''' <exception cref="ArgumentException">The glyph name is empty.</exception>
-        ''' <exception cref="InvalidOperationException">The glyph resource is missing.</exception>
+        ''' <exception cref="ArgumentNullException">
+        ''' The button is Nothing.
+        ''' </exception>
+        ''' <exception cref="ArgumentException">
+        ''' The glyph name is empty.
+        ''' </exception>
+        ''' <exception cref="InvalidOperationException">
+        ''' The glyph resource is missing.
+        ''' </exception>
         Friend Shared Sub Attach(button As Button, glyphName As String)
             If button Is Nothing Then Throw New ArgumentNullException(NameOf(button))
             If String.IsNullOrWhiteSpace(glyphName) Then Throw New ArgumentException("A button glyph name is required.", NameOf(glyphName))
@@ -80,12 +90,22 @@ Namespace UI
         ''' <summary>
         ''' Renders an embedded transparent glyph into an independently owned bitmap.
         ''' </summary>
-        ''' <param name="glyphName">The embedded glyph name.</param>
-        ''' <param name="width">The destination width in device pixels.</param>
-        ''' <param name="height">The destination height in device pixels.</param>
-        ''' <returns>A bitmap owned by the caller.</returns>
+        ''' <param name="glyphName">
+        ''' The embedded glyph name.
+        ''' </param>
+        ''' <param name="width">
+        ''' The destination width in device pixels.
+        ''' </param>
+        ''' <param name="height">
+        ''' The destination height in device pixels.
+        ''' </param>
+        ''' <returns>
+        ''' A bitmap owned by the caller.
+        ''' </returns>
         '''
-        ''' <exception cref="InvalidOperationException">The glyph resource is missing.</exception>
+        ''' <exception cref="InvalidOperationException">
+        ''' The glyph resource is missing.
+        ''' </exception>
         Private Shared Function RenderGlyph(glyphName As String, width As Integer, height As Integer) As Bitmap
             Dim resourceName As String = $"GitHub_Repo_Cloner.ButtonGlyphs.{glyphName}.png"
             Using source As Stream = GetType(ButtonGlyphs).Assembly.GetManifestResourceStream(resourceName)

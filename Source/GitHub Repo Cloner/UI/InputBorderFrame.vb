@@ -87,7 +87,9 @@ Namespace UI
         ''' <summary>
         ''' Fits the native editor inside the frame without overlay painting or changing its text coordinates on focus.
         ''' </summary>
-        ''' <param name="e">The layout event data.</param>
+        ''' <param name="e">
+        ''' The layout event data.
+        ''' </param>
         Protected Overrides Sub OnLayout(e As LayoutEventArgs)
             If Me.arranging Then Return
             Me.arranging = True

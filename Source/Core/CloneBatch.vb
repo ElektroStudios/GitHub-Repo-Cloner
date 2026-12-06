@@ -8,10 +8,19 @@ Imports System.Text.RegularExpressions
 Imports System.Threading
 Imports System.Threading.Tasks
 
-''' <summary>Coordinates discovery, staged clones, retries, and the cooldown between repositories.</summary>
+''' <summary>
+''' Coordinates discovery, staged clones, retries, and the cooldown between repositories.
+''' </summary>
 Public NotInheritable Class CloneBatch
 
+    ''' <summary>
+    ''' The pattern restricting repository names to permitted Windows path-component characters and length.
+    ''' </summary>
     Private Shared ReadOnly RepositoryPattern As New Regex("\A[A-Za-z0-9_.-]{1,100}\z", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(30))
+
+    ''' <summary>
+    ''' The pattern identifying reserved Windows device names, including names with extensions.
+    ''' </summary>
     Private Shared ReadOnly WindowsDevice As New Regex("\A(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(?:\.|\z)", RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant, TimeSpan.FromSeconds(30))
 
     ''' <summary>
@@ -29,14 +38,54 @@ Public NotInheritable Class CloneBatch
         Return New List(Of RepositoryResult)(Me.outcomes).AsReadOnly()
     End Function
 
+    ''' <summary>
+    ''' The catalog used to discover public repositories for the batch.
+    ''' </summary>
     Private ReadOnly catalog As IRepositoryCatalog
+
+    ''' <summary>
+    ''' The Git client used to validate Git and perform repository operations.
+    ''' </summary>
     Private ReadOnly git As IGitClient
+
+    ''' <summary>
+    ''' The cancellable delay implementation used between attempts and repositories.
+    ''' </summary>
     Private ReadOnly pause As Func(Of TimeSpan, CancellationToken, Task)
 
+    ''' <summary>
+    ''' Initializes a new instance of the <see cref="CloneBatch"/> class.
+    ''' </summary>
+    ''' <param name="catalog">
+    ''' The repository discovery service.
+    ''' </param>
+    ''' <param name="git">
+    ''' The Git client used for repository operations.
+    ''' </param>
+    '''
+    ''' <exception cref="ArgumentNullException">
+    ''' The repository catalog or Git client is <see langword="Nothing"/>.
+    ''' </exception>
     Public Sub New(catalog As IRepositoryCatalog, git As IGitClient)
         Me.New(catalog, git, AddressOf Task.Delay)
     End Sub
 
+    ''' <summary>
+    ''' Initializes a new instance of the <see cref="CloneBatch"/> class.
+    ''' </summary>
+    ''' <param name="catalog">
+    ''' The repository discovery service.
+    ''' </param>
+    ''' <param name="git">
+    ''' The Git client used for repository operations.
+    ''' </param>
+    ''' <param name="pause">
+    ''' The cancellable delay implementation.
+    ''' </param>
+    '''
+    ''' <exception cref="ArgumentNullException">
+    ''' A required dependency is <see langword="Nothing"/>.
+    ''' </exception>
     Friend Sub New(catalog As IRepositoryCatalog, git As IGitClient, pause As Func(Of TimeSpan, CancellationToken, Task))
 #If NETCOREAPP Then
         ArgumentNullException.ThrowIfNull(catalog)
@@ -68,7 +117,12 @@ Public NotInheritable Class CloneBatch
     ''' A task representing completion of the operation and its result.
     ''' </returns>
     '''
-    ''' <exception cref="ArgumentNullException"></exception>
+    ''' <exception cref="ArgumentNullException">
+    ''' The options or progress recipient is <see langword="Nothing"/>.
+    ''' </exception>
+    ''' <exception cref="OperationCanceledException">
+    ''' The cancellation token is signaled.
+    ''' </exception>
     Public Async Function RunAsync(options As CloneOptions, progress As IProgress(Of BatchUpdate), cancellation As CancellationToken) As Task(Of BatchUpdate)
 #If NETCOREAPP Then
         ArgumentNullException.ThrowIfNull(options)
@@ -134,6 +188,15 @@ Public NotInheritable Class CloneBatch
         Return IsSafeName(name)
     End Function
 
+    ''' <summary>
+    ''' Determines whether a repository name is permitted as a single Windows destination component.
+    ''' </summary>
+    ''' <param name="name">
+    ''' The repository name to validate.
+    ''' </param>
+    ''' <returns>
+    ''' <see langword="True"/> if the name satisfies the repository naming restrictions; otherwise, <see langword="False"/>.
+    ''' </returns>
     Friend Shared Function IsSafeName(name As String) As Boolean
 #If NETCOREAPP Then
         Return name IsNot Nothing AndAlso RepositoryPattern.IsMatch(name) AndAlso Not name.EndsWith("."c) AndAlso
@@ -163,7 +226,9 @@ Public NotInheritable Class CloneBatch
     ''' A task representing completion of the repository operation.
     ''' </returns>
     '''
-    ''' <exception cref="IOException"></exception>
+    ''' <exception cref="IOException">
+    ''' Git reports success without producing a working copy, or an I/O operation fails during cloning or publication; such errors are handled as repository failures.
+    ''' </exception>
     Private Async Function CloneOneAsync(options As CloneOptions, repository As Repository, state As BatchState, cancellation As CancellationToken) As Task
         Dim destination As String = Path.Combine(options.DirectoryPath, repository.Name)
         Dim uri As New Uri($"https://github.com/{options.Owner}/{repository.Name}.git")
@@ -266,8 +331,12 @@ Public NotInheritable Class CloneBatch
     ''' A task representing completion of the existing-repository operation.
     ''' </returns>
     '''
-    ''' <exception cref="InvalidOperationException"></exception>
-    ''' <exception cref="IOException"></exception>
+    ''' <exception cref="InvalidOperationException">
+    ''' The configured Git client does not support updates; this is handled as a repository failure.
+    ''' </exception>
+    ''' <exception cref="IOException">
+    ''' The destination is not a directory or an I/O error occurs during updating; this is handled as a repository failure.
+    ''' </exception>
     Private Async Function UpdateExistingAsync(options As CloneOptions, uri As Uri, destination As String,
                                                state As BatchState, cancellation As CancellationToken) As Task
         Try
@@ -290,6 +359,12 @@ Public NotInheritable Class CloneBatch
         End Try
     End Function
 
+    ''' <summary>
+    ''' Deletes an owned staging tree iteratively without descending into directory reparse points.
+    ''' </summary>
+    ''' <param name="path">
+    ''' The path of the staging tree owned by the current attempt.
+    ''' </param>
     Private Shared Sub DeleteStaging(path As String)
         Dim pending As New Stack(Of DirectoryInfo)()
         Dim directories As New Stack(Of DirectoryInfo)()
@@ -324,6 +399,18 @@ Public NotInheritable Class CloneBatch
         End While
     End Sub
 
+    ''' <summary>
+    ''' Records a skipped outcome when a file or directory already occupies the destination.
+    ''' </summary>
+    ''' <param name="destination">
+    ''' The intended local repository path.
+    ''' </param>
+    ''' <param name="state">
+    ''' The current batch state whose skipped count and diagnostic are updated.
+    ''' </param>
+    ''' <returns>
+    ''' <see langword="True"/> if an existing destination was recorded as skipped; otherwise, <see langword="False"/>.
+    ''' </returns>
     Private Shared Function SkipExisting(destination As String, state As BatchState) As Boolean
         If Not Exists(destination) Then Return False
         state.Skipped += 1
@@ -331,16 +418,52 @@ Public NotInheritable Class CloneBatch
         Return True
     End Function
 
+    ''' <summary>
+    ''' Determines whether a file or directory exists at the specified path.
+    ''' </summary>
+    ''' <param name="path">
+    ''' The file system path to check.
+    ''' </param>
+    ''' <returns>
+    ''' <see langword="True"/> if either a file or a directory exists at the path; otherwise, <see langword="False"/>.
+    ''' </returns>
     Private Shared Function Exists(path As String) As Boolean
         Return Directory.Exists(path) OrElse File.Exists(path)
     End Function
 
+    ''' <summary>
+    ''' Maintains mutable counts and progress reporting for one sequential batch.
+    ''' </summary>
     Private NotInheritable Class BatchState
+
+        ''' <summary>
+        ''' The recipient of immutable batch progress snapshots.
+        ''' </summary>
         Private ReadOnly progress As IProgress(Of BatchUpdate)
+
+        ''' <summary>
+        ''' Indicates whether the next distinct clone attempt must observe the configured cooldown.
+        ''' </summary>
         Public CooldownPending As Boolean
+
+        ''' <summary>
+        ''' The number of eligible repositories in the batch.
+        ''' </summary>
         Public Total As Integer
+
+        ''' <summary>
+        ''' The number of repositories successfully cloned.
+        ''' </summary>
         Public Cloned As Integer
+
+        ''' <summary>
+        ''' The number of repositories skipped without modification.
+        ''' </summary>
         Public Skipped As Integer
+
+        ''' <summary>
+        ''' The number of repositories whose operations failed.
+        ''' </summary>
         Public Failed As Integer
 
         ''' <summary>
@@ -352,8 +475,22 @@ Public NotInheritable Class CloneBatch
         ''' The last diagnostic published for the active repository.
         ''' </summary>
         Public LastMessage As String
+
+        ''' <summary>
+        ''' The name of the repository being processed, or Nothing between repositories.
+        ''' </summary>
         Public Current As String
 
+        ''' <summary>
+        ''' Initializes a new instance of the <see cref="BatchState"/> class.
+        ''' </summary>
+        ''' <param name="progress">
+        ''' The recipient of batch progress snapshots.
+        ''' </param>
+        '''
+        ''' <exception cref="ArgumentNullException">
+        ''' A required dependency is <see langword="Nothing"/>.
+        ''' </exception>
         Public Sub New(progress As IProgress(Of BatchUpdate))
             Me.progress = progress
         End Sub

@@ -11,13 +11,22 @@ Imports System.Threading
 Imports System.Threading.Tasks
 Imports Microsoft.Win32.SafeHandles
 
-''' <summary>Runs Git without a console window and reports transfer information from stderr.</summary>
+''' <summary>
+''' Runs Git without a console window and reports transfer information from stderr.
+''' </summary>
 Public NotInheritable Class GitClient
     Implements IGitClient, IExistingRepositoryGitClient
 
+    ''' <summary>
+    ''' The pattern identifying Git diagnostics associated with potentially transient network failures.
+    ''' </summary>
     Private Shared ReadOnly StalledNetwork As New Regex(
         "could not resolve (host|proxy)|failed to connect|connection (reset|timed out|closed|refused)|operation (timed out|too slow)|early EOF|remote end hung up|HTTP (429|50[0234])|returned error: (429|50[0234])|SSL connection timeout|unexpected disconnect",
         RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant, TimeSpan.FromSeconds(30))
+
+    ''' <summary>
+    ''' The Git executable resolved by the installation check.
+    ''' </summary>
     Private gitPath As String
 
     ''' <summary>
@@ -152,9 +161,15 @@ Public NotInheritable Class GitClient
     ''' A task representing completion of the clone operation.
     ''' </returns>
     '''
-    ''' <exception cref="ArgumentNullException"></exception>
-    ''' <exception cref="InvalidOperationException"></exception>
-    ''' <exception cref="GitCommandException"></exception>
+    ''' <exception cref="ArgumentNullException">
+    ''' The repository URI, target path or progress callback is <see langword="Nothing"/>.
+    ''' </exception>
+    ''' <exception cref="InvalidOperationException">
+    ''' Git has not been validated successfully.
+    ''' </exception>
+    ''' <exception cref="GitCommandException">
+    ''' Git returns a nonzero exit code.
+    ''' </exception>
     Public Async Function CloneAsync(repositoryUri As Uri, target As String, report As Action(Of GitTransfer), cancellation As CancellationToken) As Task Implements IGitClient.CloneAsync
 #If NETCOREAPP Then
         ArgumentNullException.ThrowIfNull(repositoryUri)
@@ -356,8 +371,12 @@ Public NotInheritable Class GitClient
     ''' A task representing completion of the operation and its result.
     ''' </returns>
     '''
-    ''' <exception cref="InvalidOperationException"></exception>
-    ''' <exception cref="IOException"></exception>
+    ''' <exception cref="InvalidOperationException">
+    ''' The Git process cannot be started.
+    ''' </exception>
+    ''' <exception cref="IOException">
+    ''' Launching the Git executable fails with a native Win32 error.
+    ''' </exception>
     Private Async Function RunAsync(arguments As String, report As Action(Of GitTransfer), cancellation As CancellationToken) As Task(Of CommandResult)
         cancellation.ThrowIfCancellationRequested()
         Dim start As New ProcessStartInfo(Me.gitPath, arguments) With {
@@ -391,6 +410,31 @@ Public NotInheritable Class GitClient
         End Using
     End Function
 
+    ''' <summary>
+    ''' Drains both redirected streams, observes process completion, and terminates the owned process on cancellation.
+    ''' </summary>
+    ''' <param name="process">
+    ''' The running Git process with redirected standard streams.
+    ''' </param>
+    ''' <param name="exited">
+    ''' The completion source signaled when the process exits.
+    ''' </param>
+    ''' <param name="report">
+    ''' The callback receiving parsed Git transfer updates.
+    ''' </param>
+    ''' <param name="job">
+    ''' The optional owned Windows job handle used to terminate descendants.
+    ''' </param>
+    ''' <param name="cancellation">
+    ''' The token that requests termination of the owned process.
+    ''' </param>
+    ''' <returns>
+    ''' A task whose result contains the exit code and combined diagnostic output.
+    ''' </returns>
+    '''
+    ''' <exception cref="OperationCanceledException">
+    ''' Cancellation is requested before the operation finishes.
+    ''' </exception>
     Private Shared Async Function ReadProcessAsync(process As Process, exited As TaskCompletionSource(Of Boolean),
                                                    report As Action(Of GitTransfer), job As SafeFileHandle,
                                                    cancellation As CancellationToken) As Task(Of CommandResult)
@@ -419,6 +463,18 @@ Public NotInheritable Class GitClient
         Return New CommandResult(process.ExitCode, output.GetAwaiter().GetResult().Concat(errors.GetAwaiter().GetResult()).ToArray())
     End Function
 
+    ''' <summary>
+    ''' Reads a redirected Git stream, reports throttled progress samples, and retains a bounded tail of diagnostic lines.
+    ''' </summary>
+    ''' <param name="reader">
+    ''' The redirected stream reader to drain until end of stream.
+    ''' </param>
+    ''' <param name="report">
+    ''' The callback receiving recognized progress samples.
+    ''' </param>
+    ''' <returns>
+    ''' A task whose result contains the retained non-progress output lines.
+    ''' </returns>
     Private Shared Async Function ReadOutputAsync(reader As StreamReader, report As Action(Of GitTransfer)) As Task(Of String())
         Dim tail As New Queue(Of String)()
         Dim last As GitTransfer = Nothing
@@ -442,6 +498,16 @@ Public NotInheritable Class GitClient
         Return tail.ToArray()
     End Function
 
+    ''' <summary>
+    ''' Terminates the owned Git process and, where supported, its descendant processes, then waits for exit.
+    ''' </summary>
+    ''' <param name="process">
+    ''' The owned Git process to terminate.
+    ''' </param>
+    '''
+    ''' <exception cref="IOException">
+    ''' The process does not exit within the final termination wait.
+    ''' </exception>
     Private Shared Sub StopProcess(process As Process)
         If process.HasExited Then Return
 #If NETFRAMEWORK Then
@@ -465,6 +531,16 @@ Public NotInheritable Class GitClient
         If Not process.WaitForExit(5000) Then Throw New IOException("Git did not exit after it was asked to stop.")
     End Sub
 
+    ''' <summary>
+    ''' Locates Git in absolute PATH entries or known installation directories.
+    ''' </summary>
+    ''' <returns>
+    ''' The absolute path of the first matching Git executable.
+    ''' </returns>
+    '''
+    ''' <exception cref="FileNotFoundException">
+    ''' No Git executable is found in the supported search locations.
+    ''' </exception>
     Private Shared Function FindGit() As String
         Dim windows As Boolean = Path.DirectorySeparatorChar = ChrW(92)
         Dim executable As String = If(windows, "git.exe", "git")
@@ -486,6 +562,19 @@ Public NotInheritable Class GitClient
         Throw New FileNotFoundException("Git was not found. Install Git for Windows or add its cmd folder to PATH, then restart the app.")
     End Function
 
+    ''' <summary>
+    ''' Quotes a command-line argument, escaping quotes and backslashes according to Windows argument parsing rules.
+    ''' </summary>
+    ''' <param name="value">
+    ''' The non-null argument to escape and quote.
+    ''' </param>
+    ''' <returns>
+    ''' The escaped argument enclosed in double quotes.
+    ''' </returns>
+    '''
+    ''' <exception cref="ArgumentNullException">
+    ''' The argument is <see langword="Nothing"/>.
+    ''' </exception>
     Friend Shared Function QuoteArgument(value As String) As String
 #If NETCOREAPP Then
         ArgumentNullException.ThrowIfNull(value)
@@ -509,9 +598,30 @@ Public NotInheritable Class GitClient
         Return result.ToString()
     End Function
 
+    ''' <summary>
+    ''' Contains the exit code and retained output from a completed Git command.
+    ''' </summary>
     Private NotInheritable Class CommandResult
+
+        ''' <summary>
+        ''' The exit code returned by the Git process.
+        ''' </summary>
         Public ReadOnly ExitCode As Integer
+
+        ''' <summary>
+        ''' The retained non-progress lines from standard output and standard error.
+        ''' </summary>
         Public ReadOnly Output As String()
+
+        ''' <summary>
+        ''' Initializes a new instance of the <see cref="CommandResult"/> class.
+        ''' </summary>
+        ''' <param name="exitCode">
+        ''' The exit code of the completed process.
+        ''' </param>
+        ''' <param name="output">
+        ''' The retained diagnostic output lines.
+        ''' </param>
         Public Sub New(exitCode As Integer, output As String())
             Me.ExitCode = exitCode
             Me.Output = output

@@ -5,16 +5,28 @@ Option Infer Off
 Imports System.Drawing.Drawing2D
 
 Namespace UI
-    ''' <summary>A keyboard-accessible checkbox with a fully painted dark surface.</summary>
+
+    ''' <summary>
+    ''' A keyboard-accessible checkbox with a fully painted dark surface.
+    ''' </summary>
     Public NotInheritable Class ForkCheckBox
         Inherits CheckBox
 
+        ''' <summary>
+        ''' Initializes a new instance of the <see cref="ForkCheckBox"/> class.
+        ''' </summary>
         Public Sub New()
             Me.SetStyle(ControlStyles.Opaque Or ControlStyles.UserPaint Or ControlStyles.AllPaintingInWmPaint Or ControlStyles.OptimizedDoubleBuffer Or ControlStyles.ResizeRedraw, True)
             Me.AutoSize = False
             Me.FlatStyle = FlatStyle.Flat
         End Sub
 
+        ''' <summary>
+        ''' Paints the checkbox background, check mark, caption and keyboard focus indication.
+        ''' </summary>
+        ''' <param name="e">
+        ''' The paint event data, including the graphics surface and clipping rectangle.
+        ''' </param>
         Protected Overrides Sub OnPaint(e As PaintEventArgs)
             'A reused WinForms paint buffer can contain pixels from another control.
             Using background As New SolidBrush(Me.BackColor)

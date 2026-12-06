@@ -4,13 +4,30 @@ Option Infer Off
 
 Imports GitHub_Repo_Cloner.UI
 
-''' <summary>Edits the locally saved token without displaying an existing credential.</summary>
+''' <summary>
+''' Edits the locally saved token without displaying an existing credential.
+''' </summary>
 Friend NotInheritable Class TokenDialog
     Inherits Form
+
+    ''' <summary>
+    ''' The password-masked editor for a new API token.
+    ''' </summary>
     Private ReadOnly input As New TextBox()
+
+    ''' <summary>
+    ''' The label explaining the current credential state and available actions.
+    ''' </summary>
     Private ReadOnly hint As New Label()
+
+    ''' <summary>
+    ''' The command that validates and saves the entered token.
+    ''' </summary>
     Private ReadOnly saveButton As Button
 
+    ''' <summary>
+    ''' Initializes a new instance of the <see cref="TokenDialog"/> class.
+    ''' </summary>
     Public Sub New()
         Me.Text = "GitHub API token"
         Me.Font = New Font("Segoe UI", 10.0F)
@@ -30,10 +47,15 @@ Friend NotInheritable Class TokenDialog
         Me.input.BackColor = Color.FromArgb(13, 17, 23)
         Me.input.ForeColor = Me.ForeColor
         Me.input.UseSystemPasswordChar = True
+        Me.hint.TabIndex = 0
+        Me.input.TabIndex = 1
         Me.Controls.AddRange({Me.hint, Me.input})
         Dim removeButton As Button = Me.MakeButton("Remove saved token", 16, 192)
         Me.saveButton = Me.MakeButton("Save", 240, 86)
         Dim dismiss As Button = Me.MakeButton("Cancel", 334, 86)
+        removeButton.TabIndex = 2
+        Me.saveButton.TabIndex = 3
+        dismiss.TabIndex = 4
         ButtonGlyphs.Attach(removeButton, "Delete")
         ButtonGlyphs.Attach(Me.saveButton, "Save")
         ButtonGlyphs.Attach(dismiss, "Cancel")
@@ -54,6 +76,21 @@ Friend NotInheritable Class TokenDialog
         End Try
     End Sub
 
+    ''' <summary>
+    ''' Creates, styles and adds an action button to the token dialog.
+    ''' </summary>
+    ''' <param name="caption">
+    ''' The visible button caption.
+    ''' </param>
+    ''' <param name="x">
+    ''' The horizontal position of the button within the dialog, in pixels.
+    ''' </param>
+    ''' <param name="width">
+    ''' The button width, in pixels.
+    ''' </param>
+    ''' <returns>
+    ''' The newly created button, already added to the dialog's control collection.
+    ''' </returns>
     Private Function MakeButton(caption As String, x As Integer, width As Integer) As Button
         Dim button As New Button With {.Text = caption, .FlatStyle = FlatStyle.Flat, .BackColor = Color.FromArgb(33, 38, 45)}
         button.FlatAppearance.BorderColor = Color.FromArgb(69, 78, 89)
@@ -62,6 +99,12 @@ Friend NotInheritable Class TokenDialog
         Return button
     End Function
 
+    ''' <summary>
+    ''' Saves or removes the local API token, reporting failures and accepting the dialog only on success.
+    ''' </summary>
+    ''' <param name="remove">
+    ''' Whether to remove the saved token instead of saving the current editor contents.
+    ''' </param>
     Private Sub UpdateToken(remove As Boolean)
         Try
             If remove Then

@@ -6,6 +6,9 @@ Option Infer Off
 Partial Class RepositoryDialog
     Inherits Form
 
+    ''' <summary>
+    ''' Initializes and configures the repository browser and results dialog's designer-managed controls.
+    ''' </summary>
     <DebuggerStepThrough()>
     Private Sub InitializeComponent()
         Me.SuspendLayout()
@@ -60,6 +63,7 @@ Partial Class RepositoryDialog
         Me.ArchivedInput.TabIndex = 3
         Me.Controls.Add(Me.ArchivedInput)
         Me.SearchHelp.Name = "SearchHelp"
+        Me.SearchHelp.TabIndex = 4
         Me.SearchHelp.Location = New Point(480, 48)
         Me.SearchHelp.Size = New Size(584, 30)
         Me.SearchHelp.TextAlign = ContentAlignment.MiddleRight
@@ -67,7 +71,7 @@ Partial Class RepositoryDialog
         Me.SearchHelp.Text = "Search only filters the list; selection commands apply to all included repositories."
         Me.Controls.Add(Me.SearchHelp)
         Me.RepositoryList.Name = "RepositoryList"
-        Me.RepositoryList.TabIndex = 4
+        Me.RepositoryList.TabIndex = 5
         Me.RepositoryList.Location = New Point(16, 86)
         Me.RepositoryList.Size = New Size(1048, 345)
         Me.RepositoryList.BackColor = Color.FromArgb(13, 17, 23)
@@ -99,7 +103,7 @@ Partial Class RepositoryDialog
         Me.RepositoryList.Columns.AddRange(New ColumnHeader() {Me.NameColumn, Me.LanguageColumn, Me.SizeColumn, Me.StarsColumn, Me.PushColumn, Me.TypeColumn, Me.StatusColumn, Me.DescriptionColumn})
         Me.Controls.Add(Me.RepositoryList)
         Me.SelectAllButton.Name = "SelectAllButton"
-        Me.SelectAllButton.TabIndex = 5
+        Me.SelectAllButton.TabIndex = 6
         Me.SelectAllButton.Location = New Point(16, 442)
         Me.SelectAllButton.Size = New Size(115, 34)
         Me.SelectAllButton.Text = "Select all"
@@ -113,7 +117,7 @@ Partial Class RepositoryDialog
         Me.SelectAllButton.UseMnemonic = False
         Me.Controls.Add(Me.SelectAllButton)
         Me.SelectNoneButton.Name = "SelectNoneButton"
-        Me.SelectNoneButton.TabIndex = 6
+        Me.SelectNoneButton.TabIndex = 7
         Me.SelectNoneButton.Location = New Point(138, 442)
         Me.SelectNoneButton.Size = New Size(115, 34)
         Me.SelectNoneButton.Text = "Clear all"
@@ -127,7 +131,7 @@ Partial Class RepositoryDialog
         Me.SelectNoneButton.UseMnemonic = False
         Me.Controls.Add(Me.SelectNoneButton)
         Me.InvertButton.Name = "InvertButton"
-        Me.InvertButton.TabIndex = 7
+        Me.InvertButton.TabIndex = 8
         Me.InvertButton.Location = New Point(260, 442)
         Me.InvertButton.Size = New Size(145, 34)
         Me.InvertButton.Text = "Invert selection"
@@ -141,7 +145,7 @@ Partial Class RepositoryDialog
         Me.InvertButton.UseMnemonic = False
         Me.Controls.Add(Me.InvertButton)
         Me.OpenGitHubButton.Name = "OpenGitHubButton"
-        Me.OpenGitHubButton.TabIndex = 8
+        Me.OpenGitHubButton.TabIndex = 9
         Me.OpenGitHubButton.Location = New Point(419, 442)
         Me.OpenGitHubButton.Size = New Size(180, 34)
         Me.OpenGitHubButton.Text = "Open on GitHub"
@@ -155,7 +159,7 @@ Partial Class RepositoryDialog
         Me.OpenGitHubButton.UseMnemonic = False
         Me.Controls.Add(Me.OpenGitHubButton)
         Me.OpenFolderButton.Name = "OpenFolderButton"
-        Me.OpenFolderButton.TabIndex = 9
+        Me.OpenFolderButton.TabIndex = 10
         Me.OpenFolderButton.Location = New Point(607, 442)
         Me.OpenFolderButton.Size = New Size(180, 34)
         Me.OpenFolderButton.Text = "Open local folder"
@@ -169,13 +173,13 @@ Partial Class RepositoryDialog
         Me.OpenFolderButton.UseMnemonic = False
         Me.Controls.Add(Me.OpenFolderButton)
         Me.SummaryLabel.Name = "SummaryLabel"
-        Me.SummaryLabel.TabIndex = 10
+        Me.SummaryLabel.TabIndex = 11
         Me.SummaryLabel.Location = New Point(16, 490)
         Me.SummaryLabel.Size = New Size(750, 52)
         Me.SummaryLabel.AutoEllipsis = True
         Me.Controls.Add(Me.SummaryLabel)
         Me.ApplyButton.Name = "ApplyButton"
-        Me.ApplyButton.TabIndex = 11
+        Me.ApplyButton.TabIndex = 12
         Me.ApplyButton.Location = New Point(788, 498)
         Me.ApplyButton.Size = New Size(165, 36)
         Me.ApplyButton.Text = "Confirm selection"
@@ -189,7 +193,7 @@ Partial Class RepositoryDialog
         Me.ApplyButton.UseMnemonic = False
         Me.Controls.Add(Me.ApplyButton)
         Me.CloseButton.Name = "CloseButton"
-        Me.CloseButton.TabIndex = 12
+        Me.CloseButton.TabIndex = 13
         Me.CloseButton.Location = New Point(964, 498)
         Me.CloseButton.Size = New Size(100, 36)
         Me.CloseButton.Text = "Close"
@@ -218,26 +222,113 @@ Partial Class RepositoryDialog
         Me.PerformLayout()
     End Sub
 
+    ''' <summary>
+    ''' The label explaining the effect of searching on the repository selection.
+    ''' </summary>
     Friend WithEvents SearchHelp As Label
+
+    ''' <summary>
+    ''' The caption identifying the fields searched in the current dialog mode.
+    ''' </summary>
     Friend WithEvents SearchLabel As Label
+
+    ''' <summary>
+    ''' The editor containing the repository search text.
+    ''' </summary>
     Friend WithEvents SearchInput As TextBox
+
+    ''' <summary>
+    ''' The list displaying repository metadata or terminal batch outcomes.
+    ''' </summary>
     Friend WithEvents RepositoryList As UI.RepositoryListView
+
+    ''' <summary>
+    ''' The column displaying repository names.
+    ''' </summary>
     Friend WithEvents NameColumn As ColumnHeader
+
+    ''' <summary>
+    ''' The column displaying the primary programming language.
+    ''' </summary>
     Friend WithEvents LanguageColumn As ColumnHeader
+
+    ''' <summary>
+    ''' The column displaying the repository size reported by GitHub.
+    ''' </summary>
     Friend WithEvents SizeColumn As ColumnHeader
+
+    ''' <summary>
+    ''' The column displaying the repository star count.
+    ''' </summary>
     Friend WithEvents StarsColumn As ColumnHeader
+
+    ''' <summary>
+    ''' The column displaying the most recent push timestamp in local time.
+    ''' </summary>
     Friend WithEvents PushColumn As ColumnHeader
+
+    ''' <summary>
+    ''' The column identifying original, forked or archived repositories.
+    ''' </summary>
     Friend WithEvents TypeColumn As ColumnHeader
+
+    ''' <summary>
+    ''' The column displaying local destination availability or the batch outcome.
+    ''' </summary>
     Friend WithEvents StatusColumn As ColumnHeader
+
+    ''' <summary>
+    ''' The column displaying repository descriptions or outcome details.
+    ''' </summary>
     Friend WithEvents DescriptionColumn As ColumnHeader
+
+    ''' <summary>
+    ''' The checkbox controlling eligibility of forked repositories.
+    ''' </summary>
     Friend WithEvents ForksInput As UI.ForkCheckBox
+
+    ''' <summary>
+    ''' The checkbox controlling eligibility of archived repositories.
+    ''' </summary>
     Friend WithEvents ArchivedInput As UI.ForkCheckBox
+
+    ''' <summary>
+    ''' The command that selects every eligible repository.
+    ''' </summary>
     Friend WithEvents SelectAllButton As Button
+
+    ''' <summary>
+    ''' The command that clears the selection.
+    ''' </summary>
     Friend WithEvents SelectNoneButton As Button
+
+    ''' <summary>
+    ''' The command that reverses the selection of eligible repositories.
+    ''' </summary>
     Friend WithEvents InvertButton As Button
+
+    ''' <summary>
+    ''' The command that opens the highlighted repository on GitHub.
+    ''' </summary>
     Friend WithEvents OpenGitHubButton As Button
+
+    ''' <summary>
+    ''' The command that opens the highlighted repository's local directory.
+    ''' </summary>
     Friend WithEvents OpenFolderButton As Button
+
+    ''' <summary>
+    ''' The label displaying selection, search or catalog progress information.
+    ''' </summary>
     Friend WithEvents SummaryLabel As Label
+
+    ''' <summary>
+    ''' The command that accepts the current repository selection.
+    ''' </summary>
     Friend WithEvents ApplyButton As Button
+
+    ''' <summary>
+    ''' The command that cancels selection or closes the results dialog.
+    ''' </summary>
     Friend WithEvents CloseButton As Button
 End Class

@@ -85,36 +85,56 @@ Friend NotInheritable Class RepositoryDialog
     ''' </summary>
     Private loaded As Boolean
 
-    ''' <summary>The last applied fork eligibility filter.</summary>
+    ''' <summary>
+    ''' The last applied fork eligibility filter.
+    ''' </summary>
     Private previousForks As Boolean
 
-    ''' <summary>The last applied archive eligibility filter.</summary>
+    ''' <summary>
+    ''' The last applied archive eligibility filter.
+    ''' </summary>
     Private previousArchived As Boolean
 
-    ''' <summary>The sorted column index.</summary>
+    ''' <summary>
+    ''' The sorted column index.
+    ''' </summary>
     Private sortColumn As Integer
 
-    ''' <summary>Whether the current sort is ascending.</summary>
+    ''' <summary>
+    ''' Whether the current sort is ascending.
+    ''' </summary>
     Private ascending As Boolean = True
 
-    ''' <summary>Gets whether forked repositories are included.</summary>
-    ''' <value>Whether forked repositories are eligible for selection.</value>
+    ''' <summary>
+    ''' Gets whether forked repositories are included.
+    ''' </summary>
+    ''' <value>
+    ''' Whether forked repositories are eligible for selection.
+    ''' </value>
     Friend ReadOnly Property IncludeForks As Boolean
         Get
             Return Me.ForksInput.Checked
         End Get
     End Property
 
-    ''' <summary>Gets whether archived repositories are included.</summary>
-    ''' <value>Whether archived repositories are eligible for selection.</value>
+    ''' <summary>
+    ''' Gets whether archived repositories are included.
+    ''' </summary>
+    ''' <value>
+    ''' Whether archived repositories are eligible for selection.
+    ''' </value>
     Friend ReadOnly Property IncludeArchived As Boolean
         Get
             Return Me.ArchivedInput.Checked
         End Get
     End Property
 
-    ''' <summary>Applies the shared dark nonclient appearance.</summary>
-    ''' <param name="e">The event data.</param>
+    ''' <summary>
+    ''' Applies the shared dark nonclient appearance.
+    ''' </summary>
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
     Protected Overrides Sub OnHandleCreated(e As EventArgs)
         MyBase.OnHandleCreated(e)
         WindowsPresentation.ApplyDarkTitleBar(Me.Handle)
@@ -519,16 +539,28 @@ Friend NotInheritable Class RepositoryDialog
         Me.Close()
     End Sub
 
-    ''' <summary>Determines whether a repository matches the current category options.</summary>
-    ''' <param name="item">The repository to evaluate.</param>
-    ''' <returns>True when both category filters permit the repository.</returns>
+    ''' <summary>
+    ''' Determines whether a repository matches the current category options.
+    ''' </summary>
+    ''' <param name="item">
+    ''' The repository to evaluate.
+    ''' </param>
+    ''' <returns>
+    ''' True when both category filters permit the repository.
+    ''' </returns>
     Private Function IsEligible(item As Repository) As Boolean
         Return (Me.ForksInput.Checked OrElse Not item.IsFork) AndAlso (Me.ArchivedInput.Checked OrElse Not item.IsArchived)
     End Function
 
-    ''' <summary>Updates category eligibility without resetting unrelated checked repositories.</summary>
-    ''' <param name="sender">The changed category checkbox.</param>
-    ''' <param name="e">The event data.</param>
+    ''' <summary>
+    ''' Updates category eligibility without resetting unrelated checked repositories.
+    ''' </summary>
+    ''' <param name="sender">
+    ''' The changed category checkbox.
+    ''' </param>
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
     Private Sub CategoryChanged(sender As Object, e As EventArgs) Handles ForksInput.CheckedChanged, ArchivedInput.CheckedChanged
         If Not Me.loaded OrElse Me.resultMode Then Return
         For Each item As Repository In Me.entries
@@ -544,26 +576,44 @@ Friend NotInheritable Class RepositoryDialog
         Me.Rebuild()
     End Sub
 
-    ''' <summary>Parses a GitHub timestamp for chronological sorting.</summary>
-    ''' <param name="value">The API timestamp.</param>
-    ''' <returns>The parsed instant, or Nothing when unavailable.</returns>
+    ''' <summary>
+    ''' Parses a GitHub timestamp for chronological sorting.
+    ''' </summary>
+    ''' <param name="value">
+    ''' The API timestamp.
+    ''' </param>
+    ''' <returns>
+    ''' The parsed instant, or Nothing when unavailable.
+    ''' </returns>
     Private Shared Function ParsePushDate(value As String) As DateTimeOffset?
         Dim parsed As DateTimeOffset
         If DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, parsed) Then Return parsed
         Return Nothing
     End Function
 
-    ''' <summary>Formats the last push as a readable date and local time.</summary>
-    ''' <param name="value">The API timestamp.</param>
-    ''' <returns>The local date and time, or a dash when unavailable.</returns>
+    ''' <summary>
+    ''' Formats the last push as a readable date and local time.
+    ''' </summary>
+    ''' <param name="value">
+    ''' The API timestamp.
+    ''' </param>
+    ''' <returns>
+    ''' The local date and time, or a dash when unavailable.
+    ''' </returns>
     Private Shared Function FormatPushDate(value As String) As String
         Dim parsed As DateTimeOffset? = ParsePushDate(value)
         Return If(parsed.HasValue, parsed.GetValueOrDefault().ToLocalTime().ToString("dd MMM yyyy, HH:mm", CultureInfo.GetCultureInfo("en-US")), "—")
     End Function
 
-    ''' <summary>Sorts the clicked column and reverses the order on a repeated click.</summary>
-    ''' <param name="sender">The repository list.</param>
-    ''' <param name="e">The clicked column.</param>
+    ''' <summary>
+    ''' Sorts the clicked column and reverses the order on a repeated click.
+    ''' </summary>
+    ''' <param name="sender">
+    ''' The repository list.
+    ''' </param>
+    ''' <param name="e">
+    ''' The clicked column.
+    ''' </param>
     Private Sub RepositoryList_ColumnClick(sender As Object, e As ColumnClickEventArgs) Handles RepositoryList.ColumnClick
         If Me.sortColumn = e.Column Then
             Me.ascending = Not Me.ascending
@@ -580,28 +630,48 @@ Friend NotInheritable Class RepositoryDialog
         End Try
     End Sub
 
-    ''' <summary>Sorts text naturally and numeric and temporal columns by their underlying values.</summary>
+    ''' <summary>
+    ''' Sorts text naturally and numeric and temporal columns by their underlying values.
+    ''' </summary>
     Private NotInheritable Class RepositoryComparer
         Implements System.Collections.IComparer
 
-        ''' <summary>The active column.</summary>
+        ''' <summary>
+        ''' The active column.
+        ''' </summary>
         Private ReadOnly column As Integer
 
-        ''' <summary>The requested ascending order.</summary>
+        ''' <summary>
+        ''' The requested ascending order.
+        ''' </summary>
         Private ReadOnly ascending As Boolean
 
-        ''' <summary>Initializes a new instance of the <see cref="RepositoryComparer"/> class.</summary>
-        ''' <param name="column">The column index.</param>
-        ''' <param name="ascending">Whether to sort ascending.</param>
+        ''' <summary>
+        ''' Initializes a new instance of the <see cref="RepositoryComparer"/> class.
+        ''' </summary>
+        ''' <param name="column">
+        ''' The column index.
+        ''' </param>
+        ''' <param name="ascending">
+        ''' Whether to sort ascending.
+        ''' </param>
         Public Sub New(column As Integer, ascending As Boolean)
             Me.column = column
             Me.ascending = ascending
         End Sub
 
-        ''' <summary>Compares two repository rows.</summary>
-        ''' <param name="x">The first row.</param>
-        ''' <param name="y">The second row.</param>
-        ''' <returns>A negative, zero or positive comparison result.</returns>
+        ''' <summary>
+        ''' Compares two repository rows.
+        ''' </summary>
+        ''' <param name="x">
+        ''' The first row.
+        ''' </param>
+        ''' <param name="y">
+        ''' The second row.
+        ''' </param>
+        ''' <returns>
+        ''' A negative, zero or positive comparison result.
+        ''' </returns>
         Public Function Compare(x As Object, y As Object) As Integer Implements System.Collections.IComparer.Compare
             Dim left As ListViewItem = DirectCast(x, ListViewItem)
             Dim right As ListViewItem = DirectCast(y, ListViewItem)

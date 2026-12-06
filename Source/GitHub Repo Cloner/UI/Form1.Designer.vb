@@ -6,6 +6,12 @@ Option Infer Off
 Partial Class Form1
     Inherits Form
 
+    ''' <summary>
+    ''' Disposes components owned by the form and invokes base disposal.
+    ''' </summary>
+    ''' <param name="disposing">
+    ''' <see langword="True"/> to release managed resources as well as unmanaged resources; otherwise, <see langword="False"/>.
+    ''' </param>
     <DebuggerNonUserCode()>
     Protected Overrides Sub Dispose(disposing As Boolean)
         Try
@@ -17,8 +23,14 @@ Partial Class Form1
         End Try
     End Sub
 
+    ''' <summary>
+    ''' The container owning the nonvisual components of the main form.
+    ''' </summary>
     Private components As System.ComponentModel.IContainer
 
+    ''' <summary>
+    ''' Initializes and configures the main form's designer-managed controls and components.
+    ''' </summary>
     <DebuggerStepThrough()>
     Private Sub InitializeComponent()
         Me.components = New System.ComponentModel.Container()
@@ -79,12 +91,13 @@ Partial Class Form1
         Me.TokenButton.Location = New System.Drawing.Point(640, 11)
         Me.TokenButton.Name = "TokenButton"
         Me.TokenButton.Size = New System.Drawing.Size(136, 34)
-        Me.TokenButton.TabIndex = 6
+        Me.TokenButton.TabIndex = 3
         Me.TokenButton.Text = "API token…"
         '
         'SelectionSummary
         '
         Me.SelectionSummary.Anchor = AnchorStyles.Bottom Or AnchorStyles.Left Or AnchorStyles.Right
+        Me.SelectionSummary.TabIndex = 7
         Me.SelectionSummary.Location = New Point(24, 665)
         Me.SelectionSummary.Size = New Size(804, 24)
         Me.SelectionSummary.TextAlign = ContentAlignment.MiddleLeft
@@ -102,7 +115,7 @@ Partial Class Form1
         Me.Subtitle.Location = New System.Drawing.Point(22, 12)
         Me.Subtitle.Name = "Subtitle"
         Me.Subtitle.Size = New System.Drawing.Size(430, 34)
-        Me.Subtitle.TabIndex = 4
+        Me.Subtitle.TabIndex = 5
         Me.Subtitle.Text = "Clone an account’s public repositories."
         Me.Subtitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
@@ -116,7 +129,7 @@ Partial Class Form1
         Me.RepositoryButton.Location = New System.Drawing.Point(792, 10)
         Me.RepositoryButton.Name = "RepositoryButton"
         Me.RepositoryButton.Size = New System.Drawing.Size(36, 36)
-        Me.RepositoryButton.TabIndex = 7
+        Me.RepositoryButton.TabIndex = 4
         Me.RepositoryTip.SetToolTip(Me.RepositoryButton, "Open the project on GitHub")
         '
         'OptionsPanel
@@ -127,7 +140,7 @@ Partial Class Form1
         Me.SelectionButton.Location = New System.Drawing.Point(18, 163)
         Me.SelectionButton.Size = New System.Drawing.Size(205, 34)
         Me.SelectionButton.Name = "SelectionButton"
-        Me.SelectionButton.TabIndex = 9
+        Me.SelectionButton.TabIndex = 7
         Me.SelectionButton.Text = "Browse repositories…"
         Me.SelectionButton.UseMnemonic = False
         Me.SelectionButton.FlatStyle = FlatStyle.Flat
@@ -141,7 +154,7 @@ Partial Class Form1
         Me.AdvancedButton.Location = New System.Drawing.Point(230, 163)
         Me.AdvancedButton.Size = New System.Drawing.Size(125, 34)
         Me.AdvancedButton.Name = "AdvancedButton"
-        Me.AdvancedButton.TabIndex = 10
+        Me.AdvancedButton.TabIndex = 8
         Me.AdvancedButton.Text = "Options…"
         Me.AdvancedButton.UseMnemonic = False
         Me.AdvancedButton.FlatStyle = FlatStyle.Flat
@@ -210,6 +223,7 @@ Partial Class Form1
         Me.OptionsPanel.Name = "OptionsPanel"
         Me.OptionsPanel.Size = New System.Drawing.Size(806, 210)
         Me.OptionsPanel.TabIndex = 0
+        Me.OptionsPanel.TabStop = False
         '
         'OwnerLabel
         '
@@ -255,6 +269,7 @@ Partial Class Form1
         Me.DelayInputFrame.Name = "DelayInputFrame"
         Me.DelayInputFrame.Size = New System.Drawing.Size(112, 26)
         Me.DelayInputFrame.TabIndex = 3
+        Me.DelayInputFrame.TabStop = False
         '
         'DelayInput
         '
@@ -280,7 +295,7 @@ Partial Class Form1
         Me.StartButton.Location = New System.Drawing.Point(508, 35)
         Me.StartButton.Name = "StartButton"
         Me.StartButton.Size = New System.Drawing.Size(152, 40)
-        Me.StartButton.TabIndex = 4
+        Me.StartButton.TabIndex = 9
         Me.StartButton.Text = "&Start cloning"
         Me.StartButton.UseVisualStyleBackColor = False
         '
@@ -297,7 +312,7 @@ Partial Class Form1
         Me.CancelRunButton.Location = New System.Drawing.Point(665, 35)
         Me.CancelRunButton.Name = "CancelRunButton"
         Me.CancelRunButton.Size = New System.Drawing.Size(123, 40)
-        Me.CancelRunButton.TabIndex = 5
+        Me.CancelRunButton.TabIndex = 10
         Me.CancelRunButton.Text = "&Cancel"
         Me.CancelRunButton.UseVisualStyleBackColor = False
         '
@@ -310,7 +325,7 @@ Partial Class Form1
         Me.DestinationLabel.Location = New System.Drawing.Point(17, 89)
         Me.DestinationLabel.Name = "DestinationLabel"
         Me.DestinationLabel.Size = New System.Drawing.Size(642, 24)
-        Me.DestinationLabel.TabIndex = 6
+        Me.DestinationLabel.TabIndex = 4
         Me.DestinationLabel.Text = "Destination folder"
         Me.DestinationLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         Me.DestinationLabel.UseMnemonic = False
@@ -325,7 +340,7 @@ Partial Class Form1
         Me.DestinationInput.Location = New System.Drawing.Point(18, 120)
         Me.DestinationInput.Name = "DestinationInput"
         Me.DestinationInput.Size = New System.Drawing.Size(641, 26)
-        Me.DestinationInput.TabIndex = 7
+        Me.DestinationInput.TabIndex = 5
         '
         'BrowseButton
         '
@@ -339,7 +354,7 @@ Partial Class Form1
         Me.BrowseButton.Location = New System.Drawing.Point(665, 114)
         Me.BrowseButton.Name = "BrowseButton"
         Me.BrowseButton.Size = New System.Drawing.Size(123, 36)
-        Me.BrowseButton.TabIndex = 8
+        Me.BrowseButton.TabIndex = 6
         Me.BrowseButton.Text = "&Browse…"
         Me.BrowseButton.UseVisualStyleBackColor = False
         '
@@ -374,6 +389,7 @@ Partial Class Form1
         Me.ProgressPanel.Name = "ProgressPanel"
         Me.ProgressPanel.Size = New System.Drawing.Size(806, 185)
         Me.ProgressPanel.TabIndex = 1
+        Me.ProgressPanel.TabStop = False
         '
         'BatchHeading
         '
@@ -454,7 +470,7 @@ Partial Class Form1
         Me.BatchBar.Location = New System.Drawing.Point(18, 68)
         Me.BatchBar.Name = "BatchBar"
         Me.BatchBar.Size = New System.Drawing.Size(770, 10)
-        Me.BatchBar.TabIndex = 7
+        Me.BatchBar.TabIndex = 6
         Me.BatchBar.TabStop = False
         '
         'CurrentRepo
@@ -467,7 +483,7 @@ Partial Class Form1
         Me.CurrentRepo.Location = New System.Drawing.Point(18, 81)
         Me.CurrentRepo.Name = "CurrentRepo"
         Me.CurrentRepo.Size = New System.Drawing.Size(770, 31)
-        Me.CurrentRepo.TabIndex = 6
+        Me.CurrentRepo.TabIndex = 7
         Me.CurrentRepo.Text = "No active repository"
         Me.CurrentRepo.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
@@ -510,6 +526,7 @@ Partial Class Form1
         Me.ActivityPanel.Name = "ActivityPanel"
         Me.ActivityPanel.Size = New System.Drawing.Size(806, 168)
         Me.ActivityPanel.TabIndex = 2
+        Me.ActivityPanel.TabStop = False
         '
         'ActivityLabel
         '
@@ -554,7 +571,7 @@ Partial Class Form1
         Me.StatusLabel.Location = New System.Drawing.Point(24, 641)
         Me.StatusLabel.Name = "StatusLabel"
         Me.StatusLabel.Size = New System.Drawing.Size(804, 24)
-        Me.StatusLabel.TabIndex = 3
+        Me.StatusLabel.TabIndex = 6
         Me.StatusLabel.Text = "Ready"
         Me.StatusLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
@@ -595,44 +612,203 @@ Partial Class Form1
 
     End Sub
 
+    ''' <summary>
+    ''' The command that opens the repository selection browser.
+    ''' </summary>
     Friend WithEvents SelectionButton As Button
+
+    ''' <summary>
+    ''' The command that opens the batch options dialog.
+    ''' </summary>
     Friend WithEvents AdvancedButton As Button
+
+    ''' <summary>
+    ''' The command that opens the most recent batch results.
+    ''' </summary>
     Friend WithEvents ResultsButton As Button
+
+    ''' <summary>
+    ''' The command that retries failed repositories from the last batch.
+    ''' </summary>
     Friend WithEvents RetryButton As Button
+
+    ''' <summary>
+    ''' The command that exports the current activity log.
+    ''' </summary>
     Friend WithEvents ExportLogButton As Button
+
+    ''' <summary>
+    ''' The label displaying elapsed time and aggregate reported transfer statistics.
+    ''' </summary>
     Friend WithEvents StatisticsLabel As Label
+
+    ''' <summary>
+    ''' The notification component used to report batch completion.
+    ''' </summary>
     Friend WithEvents CompletionNotification As NotifyIcon
+
+    ''' <summary>
+    ''' The timer controlling the lifetime of the completion notification.
+    ''' </summary>
     Friend WithEvents NotificationTimer As Timer
+
+    ''' <summary>
+    ''' The label describing the application's purpose.
+    ''' </summary>
     Friend WithEvents Subtitle As Label
+
+    ''' <summary>
+    ''' The icon button opening the application's GitHub project.
+    ''' </summary>
     Friend WithEvents RepositoryButton As UI.IconButton
+
+    ''' <summary>
+    ''' The command that opens the API token editor.
+    ''' </summary>
     Friend WithEvents TokenButton As Button
+
+    ''' <summary>
+    ''' The label describing the repository selection to be processed.
+    ''' </summary>
     Friend WithEvents SelectionSummary As Label
+
+    ''' <summary>
+    ''' The tooltip component providing help for the repository shortcut and other assigned controls.
+    ''' </summary>
     Friend WithEvents RepositoryTip As ToolTip
+
+    ''' <summary>
+    ''' The container for account, destination and batch action controls.
+    ''' </summary>
     Friend WithEvents OptionsPanel As Panel
+
+    ''' <summary>
+    ''' The caption identifying the GitHub account editor.
+    ''' </summary>
     Friend WithEvents OwnerLabel As Label
+
+    ''' <summary>
+    ''' The editor for the GitHub user or organization name.
+    ''' </summary>
     Friend WithEvents OwnerInput As TextBox
+
+    ''' <summary>
+    ''' The caption identifying the destination directory editor.
+    ''' </summary>
     Friend WithEvents DestinationLabel As Label
+
+    ''' <summary>
+    ''' The editor for the local destination directory.
+    ''' </summary>
     Friend WithEvents DestinationInput As TextBox
+
+    ''' <summary>
+    ''' The command that opens the destination folder picker.
+    ''' </summary>
     Friend WithEvents BrowseButton As Button
+
+    ''' <summary>
+    ''' The caption identifying the delay between downloads.
+    ''' </summary>
     Friend WithEvents DelayLabel As Label
+
+    ''' <summary>
+    ''' The border container hosting the delay editor.
+    ''' </summary>
     Friend WithEvents DelayInputFrame As UI.InputBorderFrame
+
+    ''' <summary>
+    ''' The numeric editor for the delay between downloads, in seconds.
+    ''' </summary>
     Friend WithEvents DelayInput As NumericUpDown
+
+    ''' <summary>
+    ''' The command that starts processing the applied repository selection.
+    ''' </summary>
     Friend WithEvents StartButton As Button
+
+    ''' <summary>
+    ''' The command that requests cancellation of the current batch.
+    ''' </summary>
     Friend WithEvents CancelRunButton As Button
+
+    ''' <summary>
+    ''' The container for batch progress and transfer statistics.
+    ''' </summary>
     Friend WithEvents ProgressPanel As Panel
+
+    ''' <summary>
+    ''' The caption identifying the batch progress section.
+    ''' </summary>
     Friend WithEvents BatchHeading As Label
+
+    ''' <summary>
+    ''' The label displaying processed and total repository counts.
+    ''' </summary>
     Friend WithEvents BatchCounter As Label
+
+    ''' <summary>
+    ''' The label displaying the total number of repositories in the batch.
+    ''' </summary>
     Friend WithEvents TotalCount As Label
+
+    ''' <summary>
+    ''' The label displaying the number of new clones.
+    ''' </summary>
     Friend WithEvents ClonedCount As Label
+
+    ''' <summary>
+    ''' The label displaying the number of skipped repositories.
+    ''' </summary>
     Friend WithEvents SkippedCount As Label
+
+    ''' <summary>
+    ''' The label displaying the number of failed repositories.
+    ''' </summary>
     Friend WithEvents FailedCount As Label
+
+    ''' <summary>
+    ''' The progress track representing the processed fraction of the batch.
+    ''' </summary>
     Friend WithEvents BatchBar As UI.ProgressTrack
+
+    ''' <summary>
+    ''' The label displaying the current repository and Git phase.
+    ''' </summary>
     Friend WithEvents CurrentRepo As Label
+
+    ''' <summary>
+    ''' The label displaying the current Git-reported transfer size and rate.
+    ''' </summary>
     Friend WithEvents TransferStats As Label
+
+    ''' <summary>
+    ''' The progress track representing the current Git phase.
+    ''' </summary>
     Friend WithEvents TransferBar As UI.ProgressTrack
+
+    ''' <summary>
+    ''' The container for the activity log and its caption.
+    ''' </summary>
     Friend WithEvents ActivityPanel As Panel
+
+    ''' <summary>
+    ''' The caption identifying the activity log.
+    ''' </summary>
     Friend WithEvents ActivityLabel As Label
+
+    ''' <summary>
+    ''' The read-only text editor displaying timestamped batch messages.
+    ''' </summary>
     Friend WithEvents ActivityLog As RichTextBox
+
+    ''' <summary>
+    ''' The label displaying the current operation status or diagnostic.
+    ''' </summary>
     Friend WithEvents StatusLabel As Label
+
+    ''' <summary>
+    ''' The timer that drains pending progress notifications into the UI.
+    ''' </summary>
     Friend WithEvents UpdateTimer As Timer
 End Class
