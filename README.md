@@ -22,7 +22,7 @@ windowsapplication
 
 
 <div align="center">
-  <img src="/Images/App.ico" width="100" alt="FIV Logo">
+  <img src="/Images/App.ico" width="100" alt="GitHub Repo Cloner Logo">
 
   <h1>GitHub Repo Cloner</h1>
 
@@ -63,7 +63,7 @@ windowsapplication
 
 ## 👋 Introduction
 
-GitHub Repo Cloner is a Windows desktop app that clones the public repositories owned by a GitHub user or organization. Enter the account name, choose where to store the repositories, and follow the batch from a single window.
+GitHub Repo Cloner is a Windows desktop app for cloning the public repositories owned by a GitHub user or organization. Clone the entire account or a custom selection, optionally update existing local copies, and monitor the batch from a single window.
 
 ## 💡 Motivation
 
@@ -77,9 +77,9 @@ Keeping a local copy of your GitHub projects can mean tracking down dozens of cl
 </p>
 
 <p align="center">
-  <img src="/Images/screenshot3.png" width="96%" alt="Screenshot 1" />
+  <img src="/Images/screenshot3.png" width="96%" alt="Screenshot 3" />
   <br><br>
-  <img src="/Images/screenshot4.png" width="50%" alt="Screenshot 2" />
+  <img src="/Images/screenshot4.png" width="50%" alt="Screenshot 4" />
 </p>
 
 ## 🤖 Features
@@ -87,22 +87,24 @@ Keeping a local copy of your GitHub projects can mean tracking down dozens of cl
 - Clone public repositories owned by the account in a single batch, with all public repositories selected by default, including forks and archived repositories. Both categories can be excluded in the repository browser.
 - Choose the destination folder and an optional delay between downloads.
 - Track total, processed, and failed repositories, along with the current Git phase and transfer statistics.
-- Browse repositories before cloning, filter by name, description or language, and select individual entries. Inspect metadata and whether a destination already exists.
+- Browse repositories before cloning, search by name, primary language or description, and select individual entries. Inspect repository type, stars, last push, published size and local destination availability; sort columns using natural Windows text ordering and numeric or chronological ordering where appropriate.
 - Select Full, Shallow (configurable history depth) or Partial clone mode. Partial clones can fetch additional objects during checkout or later use.
 - Skip existing destinations by default, or explicitly fetch or fast-forward a verified working copy. Updates never force-reset, clean or delete repository directories; fast-forwards apply upstream tracked-file changes and removals.
-- Inspect individual batch results, retry failed entries without rediscovering the account, and open the selected GitHub page or local folder.
-- Save named profiles, remember the last configuration, select a trusted custom Git executable, and opt into Windows completion notifications.
+- Inspect individual batch results, search by repository name, retry failed entries without rediscovering the account, and open the selected GitHub page or available local folder.
+- Save, load and delete named configuration profiles; changes are applied only when you confirm the options dialog. Optionally remember the last configuration, select a trusted custom Git executable, and enable Windows completion notifications.
 - Export the activity log as UTF-8 text and view elapsed time and approximate Git-reported transfer totals and average rate.
-- Monitor every operation in real time with a built-in activity log.
+- Monitor every operation in real time with a built-in activity log. Use descriptive action icons, consistent dark dialogs and keyboard navigation, with native dark scrollbar styling where supported by Windows.
 
 ## ⚠️ Limitations
 
 - The app works with public repositories.
-- Repositories are cloned one at a time. GitHub API limits can interrupt discovery and the activity log reports when you can retry.
+- Repositories are cloned or updated one at a time. GitHub API limits can interrupt discovery and the activity log reports when you can retry. Private repositories, mirror cloning and full GitHub project backups are not supported.
+- The Language column shows the primary language reported by GitHub, not every language present in a repository. The app does not make an additional language-list request for each repository.
 - Repository size in the selector is GitHub's published size in KiB, not predicted network traffic or working-tree size. Aggregate transfer statistics only include progress sizes reported by Git; they are not exact network accounting.
 - Optional updates require an ordinary existing working copy with an HTTPS origin matching the selected repository. Fast-forward updates require a clean working tree, an attached branch tracking the corresponding origin branch, no in-progress Git operation and no divergent/local-only commits. Do not edit the same working copy concurrently. Fetch-only changes remote-tracking references, not working files.
 - Profiles and remembered settings are local to the current Windows user, separate from the encrypted API token. Disabling **Remember last configuration** removes the saved last configuration, not named profiles.
 - Retry and result history are retained for the last batch in the current session. A canceled operation is not counted as a failure.
+- Dark scrollbar appearance and completion notifications depend on the Windows version, control support and system settings. Scrollbars retain their standard native behavior.
 
 <details>
 <summary>Optional advanced setup for GitHub request limits</summary>
@@ -125,9 +127,14 @@ If you previously configured the Windows environment variable `GITHUB_TOKEN`, th
 1. Download the ZIP from [Releases](https://github.com/ElektroStudios/GitHub-Repo-Cloner/releases) and extract it.
 2. Open `Windows/GitHub Repo Cloner.exe`. Keep all supplied DLLs and the configuration file alongside the executable.
 3. Enter the account name, choose the destination, and set the delay. Use `0` seconds to remove the pause.
-4. Select **Browse repositories…** if you want to change the selection, exclude forks or archived repositories, or inspect repository details. All included repositories are selected initially; use **Confirm selection** to apply your changes. The search field only filters the displayed list.
-5. Optionally select **Options…** to configure clone mode, existing-repository handling and other preferences. Select **Start cloning** to clone the current selection. Opening the browser is not required.
-6. Select **Cancel** to stop an active batch. When it finishes, use **Results…**, **Retry failed** or **Export log…** as needed.
+4. Select **Browse repositories…** if you want to change the selection, exclude forks or archived repositories, or inspect repository details. All included repositories are selected initially; use **Confirm selection** to apply your changes. The search field only filters the displayed list; Select all, Clear all and Invert selection act on all repositories included by the category options. Cancel discards selection edits.
+5. Optionally select **Options…** to configure clone mode, existing-repository handling and other preferences. Select **OK** to apply the options.
+6. Select **Start cloning** to process the current selection. Opening the browser is not required; an explicitly empty selection disables Start cloning.
+7. Select **Cancel** to stop an active batch. When it finishes, use **Results…**, **Retry failed** or **Export log…** as needed.
+
+### Configuration profiles
+
+In **Options…**, enter a new profile name and select **Save**, or select an existing name to **Load**, replace or **Delete** a profile. These actions are provisional until you select **OK**. **Cancel**, Escape or closing the dialog discards the pending edits; a confirmation is shown after a successful profile action. Loading a profile lets you edit its settings without changing the saved profile unless you explicitly save it again and confirm the dialog.
 
 ### Build and test
 
@@ -135,7 +142,7 @@ Open `GitHub Repo Cloner.slnx` in Visual Studio with the .NET desktop developmen
 
 ## 🔄 Change Log
 
-See the [release notes](https://github.com/ElektroStudios/GitHub-Repo-Cloner/releases).
+See the [change log](Docs/CHANGELOG.md) and [release notes](https://github.com/ElektroStudios/GitHub-Repo-Cloner/releases).
 
 ------------------
 

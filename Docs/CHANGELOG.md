@@ -19,6 +19,10 @@
 - Clarify how to enter or select a profile name; enable Save only for valid names and Load and Delete only for existing profiles.
 - Validate profile existence before confirmation, identify the profile in replacement and deletion prompts, and refresh the available actions after saving or deleting.
 - Stage profile loads, saves and deletions in the batch options dialog; persist changes only on OK and warn before discarding pending changes on Cancel, Escape or window close.
+- Add descriptive monochrome action icons to buttons across the main window and dialogs, with DPI-aware image handling and the shared application window icon.
+- Correct keyboard tab order across the main window and dialogs, including nested input frames, so configuration precedes batch execution and decorative containers do not take focus.
+- Rename the Activity caption to Activity Log and request native dark scrollbar styling for the activity log and repository lists where supported by Windows, retaining normal scrollbar and thumb behavior.
+- Complete English XML documentation for hand-written WinForms and Core members, including private members, parameters, return values, property values and applicable exceptions; improve documentation spacing.
 - Add regression tests for archive filters, individual outcomes, clone options, transfer statistics, profile name validation and staged profile editing.
 
 ## v1.0

@@ -37,6 +37,7 @@ Option Infer Off
 - Declare every variable, field, lambda parameter and return value with an explicit type. Never `Dim x = …`. Explicitly type method parameters and For Each iteration variables too.
 - Make every conversion explicit (`DirectCast`, `TryCast`, `CType`, `CInt`…), chosen by the real type contract. Do not use a cast to conceal an incompatible type, truncate a pointer, or introduce overflow.
 - Use `NameOf` for parameter and member names.
+- VB.NET member names are case-insensitive, regardless of Option Compare. Backing fields and their properties must have distinct identifiers (for example, `hasActionsField` and `HasActions`); review renamed declarations and all internal references using case-insensitive matching. Do not mistake a static check for a successful compiler run.
 
 ### Strings
 
@@ -82,7 +83,8 @@ Option Infer Off
 
 ### Placement and layout
 
-- Exactly one `<summary>` per member. Never separate a doc block from its declaration (including its associated attributes).
+- Exactly one `<summary>` per member. Never separate a doc block from its declaration (including its associated attributes). Insert a real blank source line before the next member's documentation block when it follows another declaration or member. Use multiline XML tags and meaningful English prose, not tightly packed one-line summaries.
+- For production documentation audits, complete missing coverage in both WinForms and Core, including all access levels. Do not modify the Tests project merely to meet a production-only documentation request, and do not hand-edit Visual Studio-generated My Project files. Verify XML syntax, exact parameter names and applicable return/value documentation; preserve executable statements during documentation-only work.
 - An empty section stays on one line: `''' <exception cref="X"></exception>`. Never write a multi-line empty section. Prefer a meaningful verified description to an empty placeholder; do not invent an exception just to add a section.
 - `<exception>` tags are grouped with no blank `'''` lines between them, with one `'''` separator before the group and none left dangling before the declaration.
 - Blank `'''` lines have no trailing space. No decorative dashed lines inside XML documentation. Keep XML valid and use the exact member/parameter names.
