@@ -2,6 +2,8 @@
 
 ## v1.1
 
+### New features
+
 - Added a repository browser with individual repository selection, search by name, language or description, and filters for forks and archived repositories.
 - Added support for full, shallow and partial cloning, with configurable history depth.
 - Added optional fetch and fast-forward updates for existing repositories.
