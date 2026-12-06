@@ -2,28 +2,29 @@
 
 ## v1.1
 
-- Browse, filter and select public repositories before cloning; inspect repository metadata and local availability.
-- Select all public repositories by default, with fork and archive options in the repository browser.
-- Preserve the applied selection when starting a batch; allow an empty selection and remove the extra selection confirmation prompt.
-- Add Windows natural text sorting, chronological and numeric sorting, readable dates and native size formatting.
-- Match the original UI palette and explain Full, Shallow and Partial clone modes and existing-repository policies.
-- Optionally fetch or fast-forward verified existing working copies. Skip remains the default.
-- View individual results, retry only failed repositories and open local folders or GitHub pages.
-- Save named profiles and remember the last configuration; choose a custom Git executable.
-- Export the activity log, display elapsed time and reported transfer statistics, and optionally notify when finished.
-- Keep all cloning and update operations sequential.
-- Improve ListView rendering and reduce flicker, enforce minimum column widths, and position sorting indicators at the right edge of headers.
-- Clarify repository search fields and selection status, delimit main-window panels, and explain unavailable local folders while disabling their open action.
-- Preserve the WinForms synchronization context when browsing repositories or running batches; report underlying invocation exceptions in explicit error dialogs.
-- Match NumericUpDown and ComboBox borders to the existing input style, including corrected ComboBox bottom-edge clipping and layout updates.
-- Clarify how to enter or select a profile name; enable Save only for valid names and Load and Delete only for existing profiles.
-- Validate profile existence before confirmation, identify the profile in replacement and deletion prompts, and refresh the available actions after saving or deleting.
-- Stage profile loads, saves and deletions in the batch options dialog; persist changes only on OK and warn before discarding pending changes on Cancel, Escape or window close.
-- Add descriptive monochrome action icons to buttons across the main window and dialogs, with DPI-aware image handling and the shared application window icon.
-- Correct keyboard tab order across the main window and dialogs, including nested input frames, so configuration precedes batch execution and decorative containers do not take focus.
-- Rename the Activity caption to Activity Log and request native dark scrollbar styling for the activity log and repository lists where supported by Windows, retaining normal scrollbar and thumb behavior.
-- Complete English XML documentation for hand-written WinForms and Core members, including private members, parameters, return values, property values and applicable exceptions; improve documentation spacing.
-- Add regression tests for archive filters, individual outcomes, clone options, transfer statistics, profile name validation and staged profile editing.
+### New features
+
+- Browse and select individual repositories before cloning, with search by name, language or description and filters for forks and archived repositories.
+- Choose between full, shallow and partial cloning, with configurable history depth for shallow clones.
+- Optionally fetch remote changes or update existing repositories using fast-forward only, without discarding local changes. Existing destinations are skipped by default.
+- View individual batch results, search by repository name and retry only failed repositories.
+- Open repository pages on GitHub and their local folders directly from the repository lists.
+- Save, load and manage reusable cloning profiles, and optionally restore the last configuration on startup.
+- Select a custom Git executable instead of relying on automatic detection.
+- Export the activity log and optionally receive a notification when a batch finishes.
+- View elapsed time, total reported transfer size and average transfer speed.
+
+### Improvements and fixes
+
+- All public repositories are selected by default. Starting a batch uses the confirmed selection without additional prompts.
+- Repository list columns support ascending and descending sorting, with natural text order, numeric sorting for sizes and star counts, and chronological sorting for dates.
+- Repository sizes are displayed in appropriate units (KB, MB or GB), and last-push dates are displayed in local time.
+- Improved repository list responsiveness, reduced flickering and prevented columns from being resized to zero width.
+- Fixed cross-thread UI access when browsing repositories or running batches, and improved error messages.
+- Profile changes are saved only when accepting the options dialog. Cancelling discards pending changes after confirmation.
+- Profile actions are enabled only when applicable, and unavailable local folders cannot be opened.
+- Improved keyboard navigation, button icons, dialog icons, input borders and overall visual consistency.
+- Dark native scrollbars in the activity log and repository lists where supported by Windows.
 
 ## v1.0
 Initial Release.
