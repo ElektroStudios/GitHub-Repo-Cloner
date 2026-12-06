@@ -309,7 +309,11 @@ Friend NotInheritable Class ConfigurationStore
     ''' <paramref name="names"/> is <see langword="Nothing"/>.
     ''' </exception>
     Friend Shared Function FindProfileName(names As IEnumerable(Of String), name As String) As String
+#If NETCOREAPP Then
+        ArgumentNullException.ThrowIfNull(names)
+#Else
         If names Is Nothing Then Throw New ArgumentNullException(NameOf(names))
+#End If
         If Not IsValidProfileName(name) Then Return Nothing
         For Each savedName As String In names
             If String.Equals(savedName, name, StringComparison.OrdinalIgnoreCase) Then Return savedName
@@ -415,7 +419,11 @@ Friend NotInheritable Class ProfileEditSession
     ''' <paramref name="savedProfiles"/> is <see langword="Nothing"/>.
     ''' </exception>
     Friend Sub New(savedProfiles As IDictionary(Of String, BatchPreferences))
+#If NETCOREAPP Then
+        ArgumentNullException.ThrowIfNull(savedProfiles)
+#Else
         If savedProfiles Is Nothing Then Throw New ArgumentNullException(NameOf(savedProfiles))
+#End If
         For Each entry As KeyValuePair(Of String, BatchPreferences) In savedProfiles
             Me.profiles.Add(entry.Key, entry.Value.Copy())
             Me.originalNames.Add(entry.Key)
@@ -481,7 +489,11 @@ Friend NotInheritable Class ProfileEditSession
     ''' </exception>
     Friend Sub Save(name As String, value As BatchPreferences)
         If Not ConfigurationStore.IsValidProfileName(name) Then Throw New ArgumentException("Enter a valid profile name.", NameOf(name))
+#If NETCOREAPP Then
+        ArgumentNullException.ThrowIfNull(value)
+#Else
         If value Is Nothing Then Throw New ArgumentNullException(NameOf(value))
+#End If
         Me.profiles(name) = value.Copy()
         Me.changedNames.Add(name)
         Me.hasActionsField = True
@@ -518,8 +530,13 @@ Friend NotInheritable Class ProfileEditSession
     ''' Either persistence callback is <see langword="Nothing"/>.
     ''' </exception>
     Friend Sub Commit(saveProfile As Action(Of String, BatchPreferences), deleteProfile As Action(Of String))
+#If NETCOREAPP Then
+        ArgumentNullException.ThrowIfNull(saveProfile)
+        ArgumentNullException.ThrowIfNull(deleteProfile)
+#Else
         If saveProfile Is Nothing Then Throw New ArgumentNullException(NameOf(saveProfile))
         If deleteProfile Is Nothing Then Throw New ArgumentNullException(NameOf(deleteProfile))
+#End If
         Dim names(Me.changedNames.Count - 1) As String
         Me.changedNames.CopyTo(names)
         Array.Sort(names, StringComparer.OrdinalIgnoreCase)

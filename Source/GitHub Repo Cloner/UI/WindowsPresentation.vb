@@ -170,7 +170,11 @@ Namespace UI
         ''' <paramref name="exception"/> is <see langword="Nothing"/>.
         ''' </exception>
         Friend Shared Function DescribeException(exception As Exception) As String
+#If NETCOREAPP Then
+            ArgumentNullException.ThrowIfNull(exception)
+#Else
             If exception Is Nothing Then Throw New ArgumentNullException(NameOf(exception))
+#End If
 
             Dim current As Exception = exception
             While TypeOf current Is TargetInvocationException AndAlso current.InnerException IsNot Nothing

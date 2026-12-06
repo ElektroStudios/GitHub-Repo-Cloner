@@ -47,7 +47,11 @@ Namespace UI
         ''' The glyph resource is missing.
         ''' </exception>
         Friend Shared Sub Attach(button As Button, glyphName As String)
+#If NETCOREAPP Then
+            ArgumentNullException.ThrowIfNull(button)
+#Else
             If button Is Nothing Then Throw New ArgumentNullException(NameOf(button))
+#End If
             If String.IsNullOrWhiteSpace(glyphName) Then Throw New ArgumentException("A button glyph name is required.", NameOf(glyphName))
 
             Dim ownedImage As Bitmap = Nothing
