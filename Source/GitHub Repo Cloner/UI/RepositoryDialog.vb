@@ -141,6 +141,13 @@ Friend NotInheritable Class RepositoryDialog
     ''' </param>
     Friend Sub New(options As CloneOptions, selection As IReadOnlyList(Of Repository), Optional outcomes As IReadOnlyList(Of RepositoryResult) = Nothing)
         Me.New()
+        ButtonGlyphs.Attach(Me.SelectAllButton, "SelectAll")
+        ButtonGlyphs.Attach(Me.SelectNoneButton, "ClearAll")
+        ButtonGlyphs.Attach(Me.InvertButton, "Invert")
+        ButtonGlyphs.Attach(Me.OpenGitHubButton, "ExternalLink")
+        ButtonGlyphs.Attach(Me.OpenFolderButton, "Folder")
+        ButtonGlyphs.Attach(Me.ApplyButton, "Confirm")
+        ButtonGlyphs.Attach(Me.CloseButton, "Cancel")
         Me.CancelButton = Me.CloseButton
         Me.CloseButton.DialogResult = DialogResult.None
         Me.ownerName = options.Owner

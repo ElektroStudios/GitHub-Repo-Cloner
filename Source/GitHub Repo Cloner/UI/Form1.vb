@@ -104,6 +104,16 @@ Public Class Form1
     ''' <exception cref="InvalidOperationException"></exception>
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
         Me.Text = $"GitHub Repo Cloner {My.Application.Info.Version.ToString(3)}"
+        ButtonGlyphs.Attach(Me.TokenButton, "Key")
+        ButtonGlyphs.Attach(Me.SelectionButton, "Repositories")
+        ButtonGlyphs.Attach(Me.AdvancedButton, "Options")
+        ButtonGlyphs.Attach(Me.ResultsButton, "Results")
+        ButtonGlyphs.Attach(Me.RetryButton, "Retry")
+        ButtonGlyphs.Attach(Me.ExportLogButton, "Export")
+        ButtonGlyphs.Attach(Me.BrowseButton, "Folder")
+        ButtonGlyphs.Attach(Me.StartButton, "Clone")
+        ButtonGlyphs.Attach(Me.CancelRunButton, "Stop")
+
         Using source As Stream = GetType(Form1).Assembly.GetManifestResourceStream("GitHub_Repo_Cloner.GitHub_Invertocat_White.png")
             If source Is Nothing Then Throw New InvalidOperationException("The GitHub project icon is missing.")
             Using original As Image = Image.FromStream(source)
@@ -166,6 +176,7 @@ Public Class Form1
 
     Private Sub TokenButton_Click(sender As Object, e As EventArgs) Handles TokenButton.Click
         Using editor As New TokenDialog()
+            editor.Icon = Me.Icon
             editor.ShowDialog(Me)
         End Using
     End Sub
@@ -234,6 +245,7 @@ Public Class Form1
     Private Sub AdvancedButton_Click(sender As Object, e As EventArgs) Handles AdvancedButton.Click
         Try
             Using dialog As New BatchOptionsDialog(Me.CapturePreferences())
+                dialog.Icon = Me.Icon
                 If dialog.ShowDialog(Me) = DialogResult.OK Then
                     dialog.CommitProfiles()
                     Dim value As BatchPreferences = dialog.SelectedPreferences
@@ -287,6 +299,7 @@ Public Class Form1
         Try
             Dim options As CloneOptions = CreateOptions(Me.CapturePreferences())
             Using dialog As New RepositoryDialog(options, Me.selectedRepositories)
+                dialog.Icon = Me.Icon
                 If dialog.ShowDialog(Me) = DialogResult.OK Then
                     Me.preferences.Forks = dialog.IncludeForks
                     Me.preferences.Archived = dialog.IncludeArchived
@@ -385,6 +398,7 @@ Public Class Form1
         If Me.lastResults Is Nothing OrElse Me.lastOptions Is Nothing Then Return
         Try
             Using dialog As New RepositoryDialog(Me.lastOptions, Nothing, Me.lastResults)
+                dialog.Icon = Me.Icon
                 dialog.ShowDialog(Me)
             End Using
         Catch ex As Exception

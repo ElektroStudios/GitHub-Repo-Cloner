@@ -141,15 +141,15 @@ Partial Class BatchOptionsDialog
         Me.GitInput.Name = "GitInput"
         Me.GitInput.TabIndex = 10
         Me.GitInput.Location = New Point(16, 365)
-        Me.GitInput.Size = New Size(429, 28)
+        Me.GitInput.Size = New Size(405, 28)
         Me.GitInput.BackColor = Color.FromArgb(13, 17, 23)
         Me.GitInput.ForeColor = Color.FromArgb(230, 237, 243)
         Me.GitInput.BorderStyle = BorderStyle.FixedSingle
         Me.Controls.Add(Me.GitInput)
         Me.PickGitButton.Name = "PickGitButton"
         Me.PickGitButton.TabIndex = 11
-        Me.PickGitButton.Location = New Point(451, 362)
-        Me.PickGitButton.Size = New Size(81, 33)
+        Me.PickGitButton.Location = New Point(427, 362)
+        Me.PickGitButton.Size = New Size(105, 33)
         Me.PickGitButton.Text = "Browse…"
         Me.PickGitButton.FlatStyle = FlatStyle.Flat
         Me.PickGitButton.BackColor = Color.FromArgb(33, 38, 45)

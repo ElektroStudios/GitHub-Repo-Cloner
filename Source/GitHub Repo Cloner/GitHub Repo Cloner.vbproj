@@ -98,6 +98,7 @@
       <DependentUpon>BatchOptionsDialog.vb</DependentUpon>
     </Compile>
     <Compile Include="UI\WindowsPresentation.vb" />
+    <Compile Include="UI\ButtonGlyphs.vb" />
     <Compile Include="UI\InputBorderFrame.vb">
       <SubType>Component</SubType>
     </Compile>
@@ -140,6 +141,60 @@
     </Compile>
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\Cancel.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.Cancel.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\ClearAll.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.ClearAll.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\Clone.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.Clone.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\Confirm.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.Confirm.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\Delete.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.Delete.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\Export.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.Export.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\ExternalLink.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.ExternalLink.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\Folder.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.Folder.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\Invert.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.Invert.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\Key.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.Key.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\Load.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.Load.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\Options.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.Options.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\Repositories.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.Repositories.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\Results.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.Results.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\Retry.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.Retry.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\Save.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.Save.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\SelectAll.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.SelectAll.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ButtonGlyphs\Stop.png">
+      <LogicalName>GitHub_Repo_Cloner.ButtonGlyphs.Stop.png</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Assets\GitHub_Invertocat_White.png">
       <LogicalName>GitHub_Repo_Cloner.GitHub_Invertocat_White.png</LogicalName>
     </EmbeddedResource>

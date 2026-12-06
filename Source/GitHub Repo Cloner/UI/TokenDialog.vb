@@ -2,6 +2,8 @@ Option Strict On
 Option Explicit On
 Option Infer Off
 
+Imports GitHub_Repo_Cloner.UI
+
 ''' <summary>Edits the locally saved token without displaying an existing credential.</summary>
 Friend NotInheritable Class TokenDialog
     Inherits Form
@@ -29,9 +31,12 @@ Friend NotInheritable Class TokenDialog
         Me.input.ForeColor = Me.ForeColor
         Me.input.UseSystemPasswordChar = True
         Me.Controls.AddRange({Me.hint, Me.input})
-        Dim removeButton As Button = Me.MakeButton("Remove saved token", 16, 150)
+        Dim removeButton As Button = Me.MakeButton("Remove saved token", 16, 192)
         Me.saveButton = Me.MakeButton("Save", 240, 86)
         Dim dismiss As Button = Me.MakeButton("Cancel", 334, 86)
+        ButtonGlyphs.Attach(removeButton, "Delete")
+        ButtonGlyphs.Attach(Me.saveButton, "Save")
+        ButtonGlyphs.Attach(dismiss, "Cancel")
         dismiss.DialogResult = DialogResult.Cancel
         Me.AcceptButton = Me.saveButton
         Me.CancelButton = dismiss

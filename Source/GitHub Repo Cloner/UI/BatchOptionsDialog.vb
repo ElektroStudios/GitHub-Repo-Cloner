@@ -45,6 +45,12 @@ Friend NotInheritable Class BatchOptionsDialog
     ''' </param>
     Friend Sub New(value As BatchPreferences)
         Me.New()
+        ButtonGlyphs.Attach(Me.PickGitButton, "Folder")
+        ButtonGlyphs.Attach(Me.LoadProfileButton, "Load")
+        ButtonGlyphs.Attach(Me.SaveProfileButton, "Save")
+        ButtonGlyphs.Attach(Me.DeleteProfileButton, "Delete")
+        ButtonGlyphs.Attach(Me.OkayButton, "Confirm")
+        ButtonGlyphs.Attach(Me.DismissButton, "Cancel")
         Me.preferences = value.Copy()
         Me.profileSession = New ProfileEditSession(ConfigurationStore.ReadProfiles())
         Me.AcceptButton = Me.OkayButton
