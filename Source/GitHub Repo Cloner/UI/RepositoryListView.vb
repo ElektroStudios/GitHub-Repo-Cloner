@@ -76,6 +76,17 @@ Namespace UI
         End Sub
 
         ''' <summary>
+        ''' Requests the native dark visual style when the list-view handle is created.
+        ''' </summary>
+        ''' <param name="e">
+        ''' The event data.
+        ''' </param>
+        Protected Overrides Sub OnHandleCreated(e As EventArgs)
+            MyBase.OnHandleCreated(e)
+            WindowsPresentation.RequestDarkScrollBarTheme(Me.Handle)
+        End Sub
+
+        ''' <summary>
         ''' Contains the source and code of a native notification.
         ''' </summary>
         <StructLayout(LayoutKind.Sequential)>

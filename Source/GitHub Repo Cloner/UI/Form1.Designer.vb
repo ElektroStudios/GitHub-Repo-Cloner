@@ -539,7 +539,7 @@ Partial Class Form1
         Me.ActivityLabel.Name = "ActivityLabel"
         Me.ActivityLabel.Size = New System.Drawing.Size(773, 28)
         Me.ActivityLabel.TabIndex = 0
-        Me.ActivityLabel.Text = "Activity"
+        Me.ActivityLabel.Text = "Activity Log"
         Me.ActivityLabel.TextAlign = System.Drawing.ContentAlignment.MiddleLeft
         '
         'ActivityLog

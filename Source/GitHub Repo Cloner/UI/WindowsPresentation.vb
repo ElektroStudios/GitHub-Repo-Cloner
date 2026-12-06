@@ -57,6 +57,52 @@ Namespace UI
         End Function
 
         ''' <summary>
+        ''' Associates a native window with a visual-style application name.
+        ''' </summary>
+        ''' <param name="window">
+        ''' The created native window handle.
+        ''' </param>
+        ''' <param name="subAppName">
+        ''' The visual-style application name, or <see langword="Nothing"/> for the default.
+        ''' </param>
+        ''' <param name="subIdList">
+        ''' The visual-style class list, or <see langword="Nothing"/> to retain the default class list.
+        ''' </param>
+        ''' <returns>
+        ''' The native HRESULT.
+        ''' </returns>
+        <DllImport("uxtheme.dll", CharSet:=CharSet.Unicode, ExactSpelling:=True)>
+        Private Shared Function SetWindowTheme(window As IntPtr, subAppName As String, subIdList As String) As Integer
+        End Function
+
+        ''' <summary>
+        ''' Requests the native dark Explorer visual style for a scrollable window.
+        ''' </summary>
+        ''' <param name="window">
+        ''' The native handle of the scrollable control.
+        ''' </param>
+        ''' <remarks>
+        ''' DarkMode_Explorer is an undocumented theme name. Its availability and scrollbar coverage
+        ''' vary with the Windows build and control class. Success does not guarantee dark scrollbars.
+        ''' No painting, scrolling messages or global theme settings are overridden.
+        ''' </remarks>
+        Friend Shared Sub RequestDarkScrollBarTheme(window As IntPtr)
+            If SystemInformation.HighContrast OrElse System.ComponentModel.LicenseManager.UsageMode = System.ComponentModel.LicenseUsageMode.Designtime Then Return
+            Dim version As Version = Environment.OSVersion.Version
+            If version.Major < 10 OrElse (version.Major = 10 AndAlso version.Build < 17763) Then Return
+            If Not Application.RenderWithVisualStyles Then Return
+
+            Dim result As Integer = SetWindowTheme(window, "DarkMode_Explorer", Nothing)
+            If result < 0 Then
+                System.Diagnostics.Trace.TraceWarning($"Could not apply the native dark visual style (HRESULT 0x{result:X8}).")
+                Dim resetResult As Integer = SetWindowTheme(window, Nothing, Nothing)
+                If resetResult < 0 Then
+                    System.Diagnostics.Trace.TraceWarning($"Could not restore the default native visual style (HRESULT 0x{resetResult:X8}).")
+                End If
+            End If
+        End Sub
+
+        ''' <summary>
         ''' Formats a byte count using the Windows Shell formatter.
         ''' </summary>
         ''' <param name="bytes">

@@ -226,6 +226,19 @@ Public Class Form1
     End Sub
 
     ''' <summary>
+    ''' Requests the native dark visual style whenever the activity log creates its window handle.
+    ''' </summary>
+    ''' <param name="sender">
+    ''' The activity log control.
+    ''' </param>
+    ''' <param name="e">
+    ''' The event data.
+    ''' </param>
+    Private Sub ActivityLog_HandleCreated(sender As Object, e As EventArgs) Handles ActivityLog.HandleCreated
+        WindowsPresentation.RequestDarkScrollBarTheme(DirectCast(sender, RichTextBox).Handle)
+    End Sub
+
+    ''' <summary>
     ''' Sends a Unicode Windows message synchronously to a native window.
     ''' </summary>
     ''' <param name="window">
