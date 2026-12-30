@@ -59,13 +59,33 @@ jobs:
               throw "MSBuild failed: $LASTEXITCODE"
           }
 
-      - name: Run .NET Framework unit tests
+      - name: Run unit tests
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $testProject = 'Source/Tests/Cloner.Tests.vbproj'
 
-          # Use the same native xUnit v3 test executable as AppVeyor.
-          & 'Source/Tests/bin/Release/net48/Cloner.Tests.exe'
+          # Resolve the actual test output from the evaluated project.
+          # The default build uses the project's normal framework selection,
+          # not its optional PortableTests configuration.
+          $frameworks = (& msbuild.exe $testProject -nologo -p:Configuration=Release -getProperty:TargetFrameworks | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0) {
+              throw "Cannot evaluate test frameworks: $LASTEXITCODE"
+          }
+          $framework = @($frameworks -split ';' | Where-Object { $_ -ne '' })
+          if ($framework.Count -ne 1) {
+              throw "Expected one default test framework, found: $frameworks"
+          }
+          $testRunner = (& msbuild.exe $testProject -nologo -p:Configuration=Release "-p:TargetFramework=$($framework[0])" -getProperty:TargetPath | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $testRunner -PathType Leaf)) {
+              throw "Cannot resolve built test runner: $testRunner"
+          }
+
+          if ([IO.Path]::GetExtension($testRunner) -ieq '.dll') {
+              & dotnet exec $testRunner
+          } else {
+              & $testRunner
+          }
           if ($LASTEXITCODE -ne 0) {
               throw "Unit tests failed: $LASTEXITCODE"
           }
