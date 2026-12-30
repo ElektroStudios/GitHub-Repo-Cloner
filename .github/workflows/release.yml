@@ -1,0 +1,133 @@
+# Build the Windows application and prepare its complete Inno Setup distribution.
+# Releases are never published automatically; draft mode requires manual publication.
+name: Publish Release
+
+on:
+  # Expose the Run workflow button in the GitHub Actions interface.
+  workflow_dispatch:
+    inputs:
+      # build-only: generate downloadable files without creating a tag or release.
+      # draft: create a draft release for manual review and publication.
+      mode:
+        description: Publication mode
+        type: choice
+        required: true
+        default: build-only
+        options:
+          - build-only
+          - draft
+
+# Default to read-only access.
+permissions:
+  contents: read
+
+jobs:
+  # Follow the existing AppVeyor restore, build and test procedure.
+  build:
+    runs-on: windows-2025-vs2026
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          submodules: recursive
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2.0.0
+
+      - name: Restore and build solution
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $solution = 'Source/GitHub Repo Cloner.slnx'
+
+          # Restore all three projects, including the .NET Framework 4.8 test project.
+          & dotnet nuget locals all --clear
+          if ($LASTEXITCODE -ne 0) {
+              throw "NuGet cache cleanup failed: $LASTEXITCODE"
+          }
+
+          & dotnet restore $solution
+          if ($LASTEXITCODE -ne 0) {
+              throw "NuGet restore failed: $LASTEXITCODE"
+          }
+
+          # Preserve the normal project resource settings used by AppVeyor.
+          & msbuild.exe $solution /p:Configuration=Release /maxcpucount
+          if ($LASTEXITCODE -ne 0) {
+              throw "MSBuild failed: $LASTEXITCODE"
+          }
+
+      - name: Run .NET Framework unit tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          # Use the same native xUnit v3 test executable as AppVeyor.
+          & 'Source/Tests/bin/Release/net48/Cloner.Tests.exe'
+          if ($LASTEXITCODE -ne 0) {
+              throw "Unit tests failed: $LASTEXITCODE"
+          }
+
+      - name: Stage application binaries
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          # Ship only the freshly built WinForms application and its dependencies.
+          # Do not use the prebuilt Source/Windows directory or the test output.
+          $source = Join-Path $env:GITHUB_WORKSPACE 'Source/GitHub Repo Cloner/bin/Release'
+          $target = Join-Path $env:RUNNER_TEMP 'application'
+
+          foreach ($name in @('GitHub Repo Cloner.exe', 'Cloner.Core.dll', 'GitHub Repo Cloner.exe.config')) {
+              if (-not (Test-Path -LiteralPath (Join-Path $source $name) -PathType Leaf)) {
+                  throw "Required distribution file missing: $name"
+              }
+          }
+
+          New-Item -ItemType Directory -Path $target | Out-Null
+          Get-ChildItem -LiteralPath $source -Force |
+              Copy-Item -Destination $target -Recurse -Force
+
+      - name: Upload application binaries
+        uses: actions/upload-artifact@v4
+        with:
+          # Intermediate artifact consumed by the reusable release workflow.
+          name: application
+          path: ${{ runner.temp }}/application/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
+
+  # Package the tested application and optionally create a draft release.
+  release:
+    needs: build
+    permissions:
+      contents: write
+    uses: ElektroStudios/Reusable-Workflows/.github/workflows/inno-setup-release.yml@main
+    with:
+      # Repository-relative path to the original Inno Setup source archive.
+      installer-archive: '# Inno Setup source-code.zip'
+
+      # Repository-relative path to the version-specific release notes.
+      changelog-path: 'Docs/CHANGELOG.md'
+
+      # Main executable in the uploaded application artifact.
+      # Its Windows FileVersion determines the release version (1.1.0.0 -> 1.1.0).
+      executable: 'GitHub Repo Cloner.exe'
+
+      # Exclude PDB symbols and compiler-generated .NET XML documentation
+      # from both the installer and the application ZIP; retain runtime configuration.
+      remove-dotnet-development-files: true
+
+      # Product name and filename templates for the two public release assets.
+      asset-prefix: 'GitHub Repo Cloner'
+      installer-name-format: '{prefix} v{version} SETUP.exe'
+      archive-name-format: '{prefix} v{version} PORTABLE.zip'
+
+      # Name of the intermediate artifact containing the staged distribution files.
+      artifact-name: application
+
+      # Both modes always generate the installer and application ZIP.
+      mode: ${{ inputs.mode }}
